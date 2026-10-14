@@ -57,18 +57,20 @@ const completionSchema = z.object({
   choices: z
     .array(
       z.object({
-        finish_reason: z.literal('stop'),
+        finish_reason: z.string().nullable().optional(),
         message: z.object({
-          content: z.string().trim().max(20000).nullable(),
+          content: z.string().trim().max(20000).nullable().optional(),
           refusal: z.string().trim().max(20000).nullable().optional(),
         }),
       }),
     )
     .length(1),
-  usage: z.object({
-    prompt_tokens: z.number().int().min(0).max(100000),
-    completion_tokens: z.number().int().min(0).max(100000),
-  }),
+  usage: z
+    .object({
+      prompt_tokens: z.number().int().min(0).max(100000).optional(),
+      completion_tokens: z.number().int().min(0).max(100000).optional(),
+    })
+    .optional(),
 })
 
 // One adapter, one fixed documented endpoint. No upstream URL or key from the browser.
@@ -114,16 +116,38 @@ export function createOpenAIProvider(
         } catch {
           throw new TutorFailure('MALFORMED_RESPONSE')
         }
-        if (parsed.choices[0].message.refusal)
-          throw new TutorFailure('EDUCATIONAL_BOUNDARY')
-        if (!parsed.choices[0].message.content)
-          throw new TutorFailure('MALFORMED_RESPONSE')
-        if (input.signal.aborted) throw new TutorFailure('CANCELLED')
-        return {
-          text: parsed.choices[0].message.content,
-          inputTokens: parsed.usage.prompt_tokens,
-          outputTokens: parsed.usage.completion_tokens,
-        }
+        const choice = parsed.choices[0]
+
+if (choice.message.refusal) {
+  throw new TutorFailure('EDUCATIONAL_BOUNDARY')
+}
+
+if (choice.finish_reason === 'length') {
+  throw new TutorFailure('MALFORMED_RESPONSE')
+}
+
+if (
+  choice.finish_reason &&
+  choice.finish_reason !== 'stop'
+) {
+  throw new TutorFailure('MALFORMED_RESPONSE')
+}
+
+const content = choice.message.content
+
+if (!content) {
+  throw new TutorFailure('MALFORMED_RESPONSE')
+}
+
+if (input.signal.aborted) {
+  throw new TutorFailure('CANCELLED')
+}
+
+return {
+  text: content,
+  inputTokens: parsed.usage?.prompt_tokens ?? 0,
+  outputTokens: parsed.usage?.completion_tokens ?? 0,
+}
       } catch (cause) {
         if (input.signal.aborted) throw new TutorFailure('CANCELLED')
         if (cause instanceof TutorFailure) throw cause
