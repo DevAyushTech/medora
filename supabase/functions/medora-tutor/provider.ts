@@ -82,7 +82,7 @@ export function createOpenAIProvider(
     async generate(input) {
       try {
         if (input.signal.aborted) throw new TutorFailure('CANCELLED')
-        const response = await fetcher('https://api.openai.com/v1/chat/completions', {
+        const response = await fetcher('https://openrouter.ai/api/v1/chat/completions', {
           method: 'POST',
           redirect: 'error',
           signal: input.signal,
@@ -93,7 +93,7 @@ export function createOpenAIProvider(
           body: JSON.stringify({
             model: config.model,
             messages: input.messages,
-            max_completion_tokens: input.maxOutputTokens,
+            max_tokens: input.maxOutputTokens,
             store: false,
             stream: false,
             n: 1,

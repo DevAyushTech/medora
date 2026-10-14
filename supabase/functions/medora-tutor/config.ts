@@ -15,9 +15,9 @@ const origin = z
     )
   })
 const configSchema = z.object({
-  provider: z.literal('openai'),
+  provider: z.literal('openrouter'),
   apiKey: z.string().trim().min(1),
-  model: z.string().regex(/^[a-zA-Z0-9._:-]{1,100}$/),
+  model: z.string().regex(/^[a-zA-Z0-9._:/-]{1,100}$/),
   allowedOrigin: origin,
   maxInputCharacters: z.coerce.number().int().min(1000).max(36000),
   maxOutputTokens: z.coerce.number().int().min(200).max(2000),
