@@ -76,6 +76,31 @@ as documented in `README.md`. Enable `tutor_access` for the intended account thr
 trusted SQL session only after reviewing provider terms, retention, model, origin, and
 daily limit settings.
 
+The production routing mode is selected with `AI_TUTOR_PROVIDER=groq`. In that mode the
+function reads `GROQ_API_KEY` and `GROQ_MODEL` for the primary request and the existing
+`AI_TUTOR_API_KEY` and `AI_TUTOR_MODEL` for the OpenRouter fallback. A fallback is
+bounded to one attempt, uses the original request reservation, and runs only for
+retryable provider failures or invalid generated output. It must not be implemented as
+a second quota reservation or a browser-side retry.
+
+Before deployment, check secret names without printing values:
+
+```bash
+supabase secrets list --project-ref <reviewed-project-ref>
+```
+
+Configure missing values through the Supabase secrets mechanism, then deploy only the
+affected function:
+
+```bash
+supabase secrets set AI_TUTOR_PROVIDER=groq GROQ_API_KEY=... GROQ_MODEL=... \
+  AI_TUTOR_API_KEY=... AI_TUTOR_MODEL=...
+supabase functions deploy medora-tutor --project-ref <reviewed-project-ref>
+```
+
+Do not claim Groq is active until a real authenticated request confirms the primary
+provider path and the corresponding invocation logs show the expected provider outcome.
+
 ## Backup and recovery
 
 No backup was created or verified from this workspace. Do not export private data into

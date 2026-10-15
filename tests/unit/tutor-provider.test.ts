@@ -3,12 +3,14 @@ import { describe, expect, it, vi } from 'vitest'
 import { parseTutorConfig } from '../../supabase/functions/medora-tutor/config'
 import { TutorFailure } from '../../supabase/functions/medora-tutor/errors'
 import {
+  createGroqProvider,
   createOpenRouterProvider,
   generateWithTimeout,
 } from '../../supabase/functions/medora-tutor/provider'
 import { finishTutorUsage } from '../../supabase/functions/medora-tutor/runtime'
 
 const config = {
+  name: 'openrouter' as const,
   apiKey: 'server-only-key',
   model: 'configured-model',
 }
@@ -35,6 +37,38 @@ describe('tutor provider boundary', () => {
             AI_TUTOR_API_KEY: 'key',
             AI_TUTOR_MODEL: 'model',
             AI_TUTOR_ALLOWED_ORIGIN: 'https://study.example/path',
+          })[name],
+      ),
+    ).toBeNull()
+  })
+
+  it('builds Groq as primary with OpenRouter as the configured fallback', () => {
+    const parsed = parseTutorConfig(
+      (name) =>
+        ({
+          AI_TUTOR_PROVIDER: 'groq',
+          GROQ_API_KEY: 'groq-key',
+          GROQ_MODEL: 'groq-model',
+          AI_TUTOR_API_KEY: 'openrouter-key',
+          AI_TUTOR_MODEL: 'openrouter-model',
+          AI_TUTOR_ALLOWED_ORIGIN: 'https://study.example',
+        })[name],
+    )
+    expect(parsed).toMatchObject({
+      primary: { name: 'groq', model: 'groq-model' },
+      fallback: { name: 'openrouter', model: 'openrouter-model' },
+    })
+  })
+
+  it('fails closed when Groq primary mode has no OpenRouter fallback', () => {
+    expect(
+      parseTutorConfig(
+        (name) =>
+          ({
+            AI_TUTOR_PROVIDER: 'groq',
+            GROQ_API_KEY: 'groq-key',
+            GROQ_MODEL: 'groq-model',
+            AI_TUTOR_ALLOWED_ORIGIN: 'https://study.example',
           })[name],
       ),
     ).toBeNull()
@@ -78,6 +112,44 @@ describe('tutor provider boundary', () => {
     })
   })
 
+  it('uses the Groq-compatible endpoint and request fields without OpenRouter-only options', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          choices: [
+            {
+              finish_reason: 'stop',
+              message: { content: 'Groq answer.' },
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+    )
+    const result = await createGroqProvider(
+      { name: 'groq', apiKey: 'groq-server-key', model: 'groq-model' },
+      fetcher,
+    ).generate({
+      messages: [{ role: 'user', content: 'Explain physiology.' }],
+      json: true,
+      maxOutputTokens: 300,
+      signal: new AbortController().signal,
+    })
+    expect(result.text).toBe('Groq answer.')
+    expect(fetcher).toHaveBeenCalledWith(
+      'https://api.groq.com/openai/v1/chat/completions',
+      expect.objectContaining({ redirect: 'error' }),
+    )
+    const body = JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body))
+    expect(body).toMatchObject({
+      model: 'groq-model',
+      max_completion_tokens: 300,
+      response_format: { type: 'json_object' },
+    })
+    expect(body).not.toHaveProperty('store')
+    expect(body).not.toHaveProperty('max_tokens')
+  })
+
   it('accepts successful responses when usage is omitted and rejects rate limits safely', async () => {
     const successful = vi.fn<typeof fetch>().mockResolvedValue(
       new Response(
@@ -107,6 +179,23 @@ describe('tutor provider boundary', () => {
         signal: new AbortController().signal,
       }),
     ).rejects.toMatchObject({ code: 'PROVIDER_BUSY' })
+  })
+
+  it('does not classify provider client errors as transient failures', async () => {
+    const rejected = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response('', { status: 400 }))
+    await expect(
+      createGroqProvider(
+        { name: 'groq', apiKey: 'groq-key', model: 'groq-model' },
+        rejected,
+      ).generate({
+        messages: [],
+        json: true,
+        maxOutputTokens: 300,
+        signal: new AbortController().signal,
+      }),
+    ).rejects.toMatchObject({ code: 'PROVIDER_REQUEST_REJECTED' })
   })
 
   it('rejects a completion without an explicit normal finish reason', async () => {

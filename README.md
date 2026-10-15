@@ -214,8 +214,7 @@ does not claim zero retention or a particular provider privacy guarantee.
 
 ### AI server architecture and setup
 
-There was no existing server runtime or provider configuration in this repository. The
-secure extension point is an authenticated Supabase Edge Function:
+The secure server runtime is an authenticated Supabase Edge Function:
 
 ```text
 supabase/functions/medora-tutor/index.ts
@@ -226,8 +225,10 @@ supabase/functions/_shared/tutor-contracts.ts
 supabase/functions/_shared/tutor-safety.ts
 ```
 
-The first adapter is deliberately fixed to the OpenRouter Chat Completions endpoint.
-The browser cannot choose the upstream URL, provider, model, or API key. Provider
+The function uses a bounded provider strategy. Groq is the primary OpenAI-compatible
+Chat Completions adapter when `AI_TUTOR_PROVIDER=groq`; OpenRouter is attempted at most
+once as a fallback for transient provider failures or invalid generated artifacts. The
+browser cannot choose the upstream URL, provider, model, or API key. Provider
 credentials are not configured in this repository, and live inference has not been
 tested here.
 
@@ -250,12 +251,14 @@ messages. It never logs full prompts or provider diagnostics.
 
 The function requires these server-side secrets/environment values. They must be set
 with the Supabase secrets mechanism, never in `.env`, `VITE_` variables, frontend code,
-or Git:
+or Git. With Groq primary, both provider credentials should be configured:
 
 ```text
-AI_TUTOR_PROVIDER=openrouter
-AI_TUTOR_API_KEY=
-AI_TUTOR_MODEL=openrouter/free
+AI_TUTOR_PROVIDER=groq
+GROQ_API_KEY=
+GROQ_MODEL=<validated-groq-model-id>
+AI_TUTOR_API_KEY=<existing-openrouter-key>
+AI_TUTOR_MODEL=<validated-openrouter-model-id>
 AI_TUTOR_ALLOWED_ORIGIN=https://your-authorized-app-origin.example
 AI_TUTOR_MAX_INPUT_CHARACTERS=24000
 AI_TUTOR_MAX_OUTPUT_TOKENS=1600
@@ -274,8 +277,8 @@ Example trusted deployment steps, after reviewing the provider's current terms a
 pricing, are:
 
 ```bash
-supabase db push
-supabase secrets set AI_TUTOR_PROVIDER=openrouter AI_TUTOR_API_KEY=... AI_TUTOR_MODEL=openrouter/free \
+supabase secrets set AI_TUTOR_PROVIDER=groq GROQ_API_KEY=... GROQ_MODEL=... \
+  AI_TUTOR_API_KEY=... AI_TUTOR_MODEL=... \
   AI_TUTOR_ALLOWED_ORIGIN=http://localhost:5173 AI_TUTOR_DAILY_LIMIT=20 \
   AI_TUTOR_MAX_INPUT_CHARACTERS=24000 AI_TUTOR_MAX_OUTPUT_TOKENS=1600 \
   AI_TUTOR_MIN_INTERVAL_SECONDS=3
@@ -296,8 +299,10 @@ and trusted access row exist, the UI intentionally reports that the tutor is
 unavailable; it does not simulate an answer.
 
 The default quota is 20 requests per UTC day, with a three-second minimum interval and
-one active 60-second lease per owner. These values are server-bounded. A reservation
-is made before provider use to control abuse and cost; failed or cancelled provider
+one active 60-second lease per owner. These values are server-bounded. A provider
+fallback does not reserve quota again or finalize usage again: one logical request has
+one reservation and one finalization even when both upstream providers are attempted. A
+reservation is made before provider use to control abuse and cost; failed or cancelled provider
 requests may still count toward the daily limit. The UI's other study and birthday
 features do not depend on the tutor.
 

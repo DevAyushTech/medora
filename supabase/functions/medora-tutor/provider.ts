@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { TutorConfig } from './config.ts'
+import type { TutorProviderConfig } from './config.ts'
 import { TutorFailure } from './errors.ts'
 
 export type ProviderMessage = { role: 'system' | 'user' | 'assistant'; content: string }
@@ -75,47 +75,51 @@ const completionSchema = z.object({
 
 // One adapter, one fixed documented endpoint. No upstream URL or key from the browser.
 // Streaming is deliberately disabled so the whole answer can be validated before display.
-export function createOpenRouterProvider(
-  config: Pick<TutorConfig, 'apiKey' | 'model'>,
+function createOpenAICompatibleProvider(
+  config: TutorProviderConfig,
   fetcher: typeof fetch = fetch,
 ): TutorProvider {
+  const endpoint =
+    config.name === 'groq'
+      ? 'https://api.groq.com/openai/v1/chat/completions'
+      : 'https://openrouter.ai/api/v1/chat/completions'
   return {
     supportsStreaming: false,
     async generate(input) {
       try {
         if (input.signal.aborted) throw new TutorFailure('CANCELLED')
-        const response = await fetcher(
-          'https://openrouter.ai/api/v1/chat/completions',
-          {
-            method: 'POST',
-            redirect: 'error',
-            signal: input.signal,
-            headers: {
-              Authorization: `Bearer ${config.apiKey}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              model: config.model,
-              messages: input.messages,
-              max_tokens: input.maxOutputTokens,
-              store: false,
-              stream: false,
-              n: 1,
-              ...(input.json ? { response_format: { type: 'json_object' } } : {}),
-            }),
+        const response = await fetcher(endpoint, {
+          method: 'POST',
+          redirect: 'error',
+          signal: input.signal,
+          headers: {
+            Authorization: `Bearer ${config.apiKey}`,
+            'Content-Type': 'application/json',
           },
-        )
+          body: JSON.stringify({
+            model: config.model,
+            messages: input.messages,
+            ...(config.name === 'groq'
+              ? { max_completion_tokens: input.maxOutputTokens }
+              : { max_tokens: input.maxOutputTokens, store: false }),
+            stream: false,
+            n: 1,
+            ...(input.json ? { response_format: { type: 'json_object' } } : {}),
+          }),
+        })
         if (!response.ok) {
           console.warn('[medora-tutor] upstream response rejected', {
+            provider: config.name,
             status: response.status,
             model: config.model,
           })
           void response.body?.cancel().catch(() => undefined)
           if (response.status === 401 || response.status === 403)
             throw new TutorFailure('PROVIDER_AUTH')
-          throw new TutorFailure(
-            response.status === 429 ? 'PROVIDER_BUSY' : 'PROVIDER_UNAVAILABLE',
-          )
+          if (response.status === 408 || response.status === 429)
+            throw new TutorFailure('PROVIDER_BUSY')
+          if (response.status >= 500) throw new TutorFailure('PROVIDER_UNAVAILABLE')
+          throw new TutorFailure('PROVIDER_REQUEST_REJECTED')
         }
         let parsed
         try {
@@ -157,11 +161,26 @@ export function createOpenRouterProvider(
         if (cause instanceof TutorFailure) throw cause
         console.warn('[medora-tutor] upstream request failed', {
           kind: cause instanceof Error ? cause.name : 'unknown',
+          provider: config.name,
         })
         throw new TutorFailure('PROVIDER_UNAVAILABLE')
       }
     },
   }
+}
+
+export function createGroqProvider(
+  config: TutorProviderConfig,
+  fetcher: typeof fetch = fetch,
+) {
+  return createOpenAICompatibleProvider(config, fetcher)
+}
+
+export function createOpenRouterProvider(
+  config: TutorProviderConfig,
+  fetcher: typeof fetch = fetch,
+) {
+  return createOpenAICompatibleProvider(config, fetcher)
 }
 
 export async function generateWithTimeout(

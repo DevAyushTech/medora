@@ -6,11 +6,14 @@ import {
   allowedTutorOrigin,
   isValidSupabaseUrl,
   parseTutorConfig,
+  type TutorProviderConfig,
   type Env,
 } from './config.ts'
 import { TutorFailure, type FailureCode } from './errors.ts'
+import { runWithProviderFallback } from './fallback.ts'
 import { buildTutorMessages, type AuthorizedStudyContext } from './prompts.ts'
 import {
+  createGroqProvider,
   createOpenRouterProvider,
   generateWithTimeout,
   readLimitedJson,
@@ -26,6 +29,9 @@ import {
 } from './runtime.ts'
 
 type TutorSupabaseClient = SupabaseClient<Database>
+type HandlerDependencies = {
+  createClient?: typeof createClient
+}
 
 const AUTH_TIMEOUT_MS = 5000
 const CONTEXT_TIMEOUT_MS = 7000
@@ -74,7 +80,12 @@ function stageSignal(parent: AbortSignal | undefined, timeoutMs: number) {
 
 // The Deno entrypoint supplies server environment values. Fetch injection lets
 // tests exercise the real Supabase RPC builders without a network or credentials.
-export function createTutorHandler(env: Env, fetcher: typeof fetch = fetch) {
+export function createTutorHandler(
+  env: Env,
+  fetcher: typeof fetch = fetch,
+  dependencies: HandlerDependencies = {},
+) {
+  const createSupabaseClient = dependencies.createClient ?? createClient
   const config = parseTutorConfig(env)
   const allowedOrigin = allowedTutorOrigin(env)
   const supabaseUrl = env('SUPABASE_URL')
@@ -89,9 +100,15 @@ export function createTutorHandler(env: Env, fetcher: typeof fetch = fetch) {
     return tutorPayloadResponse(payload, origin, allowedOrigin)
   }
 
+  function providerFor(settings: TutorProviderConfig) {
+    return settings.name === 'groq'
+      ? createGroqProvider(settings, fetcher)
+      : createOpenRouterProvider(settings, fetcher)
+  }
+
   async function authorizedClient(authorization: string, signal: AbortSignal) {
     if (!supabaseUrl || !supabaseAnonKey) throw new TutorFailure('TUTOR_UNAVAILABLE')
-    const client = createClient(supabaseUrl, supabaseAnonKey, {
+    const client = createSupabaseClient(supabaseUrl, supabaseAnonKey, {
       global: {
         headers: { Authorization: authorization },
         fetch: boundedFetch(fetcher, AUTH_TIMEOUT_MS, signal),
@@ -222,7 +239,7 @@ export function createTutorHandler(env: Env, fetcher: typeof fetch = fetch) {
     try {
       const contextStage = stageSignal(request.signal, CONTEXT_TIMEOUT_MS)
       try {
-        const contextClient = createClient(supabaseUrl, supabaseAnonKey, {
+        const contextClient = createSupabaseClient(supabaseUrl, supabaseAnonKey, {
           global: {
             headers: { Authorization: authorization },
             fetch: boundedFetch(fetcher, CONTEXT_TIMEOUT_MS, contextStage.signal),
@@ -260,7 +277,7 @@ export function createTutorHandler(env: Env, fetcher: typeof fetch = fetch) {
       return respond('INVALID_REQUEST', origin)
     if (request.signal.aborted) return respond('CANCELLED', origin)
 
-    const service = createClient<Database>(supabaseUrl, serviceRoleKey, {
+    const service = createSupabaseClient<Database>(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
       global: { fetch: boundedFetch(fetcher, QUOTA_TIMEOUT_MS) },
     })
@@ -285,28 +302,40 @@ export function createTutorHandler(env: Env, fetcher: typeof fetch = fetch) {
     let outcome: 'succeeded' | 'failed' | 'cancelled' = 'failed'
     let output = { text: '', inputTokens: 0, outputTokens: 0 }
     try {
-      const provider = createOpenRouterProvider(
-        {
-          apiKey: config.apiKey,
-          model: config.model,
-        },
-        fetcher,
-      )
-      output = await generateWithTimeout(
-        provider,
-        {
-          messages: buildTutorMessages(tutorRequest, studyContext),
-          json:
-            tutorRequest.operation === 'practice_questions' ||
-            tutorRequest.operation === 'flashcards',
-          maxOutputTokens: config.maxOutputTokens,
-        },
-        request.signal,
-      )
+      const generated = await runWithProviderFallback({
+        attempts: [config.primary, config.fallback]
+          .filter((settings): settings is TutorProviderConfig => Boolean(settings))
+          .map((settings) => {
+            const provider = providerFor(settings)
+            return {
+              name: settings.name,
+              run: async (timeoutMs: number) => {
+                const generatedOutput = await generateWithTimeout(
+                  provider,
+                  {
+                    messages: buildTutorMessages(tutorRequest, studyContext),
+                    json:
+                      tutorRequest.operation === 'practice_questions' ||
+                      tutorRequest.operation === 'flashcards',
+                    maxOutputTokens: config.maxOutputTokens,
+                  },
+                  request.signal,
+                  timeoutMs,
+                )
+                return {
+                  output: generatedOutput,
+                  result: parseTutorResult(tutorRequest, generatedOutput.text),
+                }
+              },
+            }
+          }),
+        signal: request.signal,
+      })
+      output = generated.output
       if (request.signal.aborted) throw new TutorFailure('CANCELLED')
-      const result = parseTutorResult(tutorRequest, output.text)
+      const response = respondPayload(generated.result, origin)
       outcome = 'succeeded'
-      return respondPayload(result, origin)
+      return response
     } catch (cause) {
       if (cause instanceof TutorFailure) {
         if (cause.code === 'CANCELLED') outcome = 'cancelled'
@@ -314,7 +343,7 @@ export function createTutorHandler(env: Env, fetcher: typeof fetch = fetch) {
       }
       return respond('PROVIDER_UNAVAILABLE', origin)
     } finally {
-      const accounting = createClient<Database>(supabaseUrl, serviceRoleKey, {
+      const accounting = createSupabaseClient<Database>(supabaseUrl, serviceRoleKey, {
         auth: { persistSession: false, autoRefreshToken: false },
         global: { fetch: boundedFetch(fetcher, ACCOUNTING_TIMEOUT_MS) },
       })

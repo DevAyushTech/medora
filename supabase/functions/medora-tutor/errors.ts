@@ -40,6 +40,10 @@ export const failures = {
     503,
     'The configured provider could not authenticate. Check the server configuration.',
   ],
+  PROVIDER_REQUEST_REJECTED: [
+    502,
+    'The configured provider rejected the tutor request. Try again later.',
+  ],
   PROVIDER_UNAVAILABLE: [
     502,
     'The configured provider could not answer. Try again later.',
