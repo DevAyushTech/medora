@@ -30,7 +30,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           aria-describedby={describedBy}
           aria-invalid={Boolean(error)}
           className={cn(
-            'min-h-28 w-full resize-y rounded-xl border border-ink/15 bg-white px-3.5 py-2.5 text-sm text-ink shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-ink/40 focus:border-muted-teal focus:ring-4 focus:ring-muted-teal/15 motion-reduce:transition-none',
+            'min-h-28 w-full resize-y rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-ink shadow-sm outline-none transition-[border-color,box-shadow] placeholder:text-ink-muted/70 focus:border-muted-teal focus:ring-4 focus:ring-muted-teal/15 motion-reduce:transition-none',
             error && 'border-red-700 focus:border-red-700 focus:ring-red-700/15',
             className,
           )}
@@ -39,7 +39,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           {...props}
         />
         {hint ? (
-          <p className="text-xs leading-relaxed text-ink/55" id={descriptionId}>
+          <p className="text-xs leading-relaxed text-ink-muted" id={descriptionId}>
             {hint}
           </p>
         ) : null}

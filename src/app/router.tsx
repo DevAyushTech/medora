@@ -30,9 +30,9 @@ function lazyPage(Component: ComponentType) {
   return (
     <Suspense
       fallback={
-        <main className="p-8">
+        <div className="p-8">
           <LoadingState label="Loading workspace…" />
-        </main>
+        </div>
       }
     >
       <Component />

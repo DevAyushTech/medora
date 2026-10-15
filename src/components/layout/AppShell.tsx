@@ -5,11 +5,14 @@ import {
   ClipboardCheck,
   FileText,
   Gift,
+  LogOut,
+  Menu,
   Settings,
   Sparkles,
+  X,
 } from 'lucide-react'
-import { NavLink, Outlet } from 'react-router-dom'
-import { useState } from 'react'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
 
 import { BrandMark } from './BrandMark'
@@ -22,45 +25,104 @@ interface NavigationItem {
   label: string
   to: string
   icon: LucideIcon
+  planned?: boolean
 }
 
-const navigationItems: NavigationItem[] = [
-  { label: 'Medical HQ', to: '/app', icon: Sparkles },
-  { label: 'Curriculum', to: '/app/curriculum', icon: BookOpen },
-  { label: 'Study plan', to: '/app/study-plan', icon: CalendarDays },
-  { label: 'Flashcards', to: '/app/flashcards', icon: BrainCircuit },
-  { label: 'Review today', to: '/app/flashcards/review', icon: ClipboardCheck },
-  { label: 'Quizzes', to: '/app/quizzes', icon: ClipboardCheck },
-  { label: 'Notes', to: '/app/notes', icon: FileText },
-  { label: 'Birthday space', to: '/app/birthday', icon: Gift },
-  { label: 'AI tutor', to: '/app/ai-tutor', icon: BrainCircuit },
-  { label: 'Settings', to: '/app/settings', icon: Settings },
+const navigationGroups: Array<{ label: string; items: NavigationItem[] }> = [
+  {
+    label: 'Today',
+    items: [{ label: 'Medical HQ', to: '/app', icon: Sparkles }],
+  },
+  {
+    label: 'Learn',
+    items: [
+      { label: 'Curriculum', to: '/app/curriculum', icon: BookOpen },
+      { label: 'Study plan', to: '/app/study-plan', icon: CalendarDays },
+    ],
+  },
+  {
+    label: 'Practice',
+    items: [
+      { label: 'Flashcards', to: '/app/flashcards', icon: BrainCircuit },
+      { label: 'Review today', to: '/app/flashcards/review', icon: ClipboardCheck },
+      { label: 'Quizzes', to: '/app/quizzes', icon: ClipboardCheck },
+    ],
+  },
+  {
+    label: 'Tools',
+    items: [{ label: 'AI tutor', to: '/app/ai-tutor', icon: BrainCircuit }],
+  },
+  {
+    label: 'Personal',
+    items: [
+      { label: 'Birthday space', to: '/app/birthday', icon: Gift },
+      { label: 'Settings', to: '/app/settings', icon: Settings },
+      { label: 'Notes · coming soon', to: '/app/notes', icon: FileText, planned: true },
+    ],
+  },
 ]
 
-function navigationLink({ label, to, icon: Icon }: NavigationItem) {
+function NavigationList({ onNavigate }: { onNavigate?: () => void }) {
   return (
-    <NavLink
-      end={to === '/app'}
-      key={to}
-      to={to}
-      className={({ isActive }) =>
-        cn(
-          'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-muted-teal motion-reduce:transition-none',
-          isActive
-            ? 'bg-medical-sage text-clinical-navy'
-            : 'text-ink/65 hover:bg-white hover:text-clinical-navy',
-        )
-      }
-    >
-      <Icon aria-hidden="true" className="size-[18px]" strokeWidth={1.9} />
-      <span>{label}</span>
-    </NavLink>
+    <nav aria-label="Primary navigation" className="space-y-6">
+      {navigationGroups.map((group) => (
+        <div key={group.label}>
+          <p className="mb-2 px-3 text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-ink-muted">
+            {group.label}
+          </p>
+          <div className="space-y-1">
+            {group.items.map(({ label, to, icon: Icon, planned }) => (
+              <NavLink
+                aria-label={
+                  planned ? `${label}. This route is not available yet` : label
+                }
+                end={to === '/app' || to === '/app/flashcards'}
+                key={to}
+                onClick={onNavigate}
+                to={to}
+                className={({ isActive }) =>
+                  cn(
+                    'group flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-muted-teal motion-reduce:transition-none',
+                    isActive
+                      ? 'bg-medical-sage text-clinical-navy'
+                      : 'text-ink-muted hover:bg-white hover:text-clinical-navy',
+                  )
+                }
+              >
+                <Icon aria-hidden="true" className="size-[18px]" strokeWidth={1.9} />
+                <span className="min-w-0 truncate">{label}</span>
+              </NavLink>
+            ))}
+          </div>
+        </div>
+      ))}
+    </nav>
   )
 }
 
 export function AppShell() {
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
+  const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false)
+  const location = useLocation()
+  const mainRef = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    queueMicrotask(() => mainRef.current?.focus())
+  }, [location.pathname, location.search])
+
+  async function signOut() {
+    setError('')
+    setPending(true)
+    try {
+      await authService.signOut()
+    } catch {
+      setError('Sign-out failed. Check your connection and try again.')
+    } finally {
+      setPending(false)
+    }
+  }
+
   return (
     <div className="min-h-screen bg-warm-ivory text-ink">
       <a
@@ -69,87 +131,79 @@ export function AppShell() {
       >
         Skip to main content
       </a>
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-72 border-r border-ink/10 bg-[#f8f7f2] px-5 py-6 lg:flex lg:flex-col">
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 border-r border-border bg-surface-subtle px-4 py-6 lg:flex lg:flex-col">
         <BrandMark showTagline />
-        <div className="mt-10 flex-1">
-          <p className="mb-3 px-3 text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-ink/45">
-            Workspace
-          </p>
-          <nav aria-label="Primary navigation" className="space-y-1">
-            {navigationItems.map(navigationLink)}
-          </nav>
+        <div className="mt-10 min-h-0 flex-1 overflow-y-auto pr-1">
+          <NavigationList />
         </div>
-        <div className="rounded-2xl border border-muted-teal/20 bg-white/70 p-4 text-xs leading-relaxed text-ink/60">
+        <div className="mt-5 rounded-2xl border border-muted-teal/20 bg-white/70 p-4 text-xs leading-relaxed text-ink-muted">
           <p className="font-semibold text-clinical-navy">Private workspace</p>
           <p className="mt-1">Your study, revision, and private birthday tools.</p>
+          <Button
+            className="mt-3 w-full justify-center"
+            disabled={pending}
+            onClick={() => void signOut()}
+            variant="ghost"
+          >
+            <LogOut aria-hidden="true" className="size-4" />
+            {pending ? 'Signing out…' : 'Sign out'}
+          </Button>
+          {error && <ErrorMessage>{error}</ErrorMessage>}
         </div>
       </aside>
 
-      <div className="lg:pl-72">
-        <header className="border-b border-ink/10 bg-warm-ivory/90 px-4 py-4 backdrop-blur sm:px-8 lg:hidden">
+      <div className="lg:pl-64">
+        <header
+          aria-label="Workspace navigation"
+          className="sticky top-0 z-20 border-b border-ink/10 bg-warm-ivory/95 px-4 py-3 backdrop-blur sm:px-8 lg:hidden"
+          role="banner"
+        >
           <div className="flex items-center justify-between gap-4">
             <BrandMark />
-            <span className="rounded-full bg-medical-sage px-3 py-1 text-xs font-semibold text-clinical-navy">
-              Private workspace
-            </span>
+            <Button
+              aria-expanded={mobileNavigationOpen}
+              aria-controls="mobile-navigation"
+              aria-label={mobileNavigationOpen ? 'Close navigation' : 'Open navigation'}
+              onClick={() => setMobileNavigationOpen((open) => !open)}
+              variant="ghost"
+            >
+              {mobileNavigationOpen ? (
+                <X aria-hidden="true" />
+              ) : (
+                <Menu aria-hidden="true" />
+              )}
+            </Button>
           </div>
-          <nav
-            aria-label="Mobile navigation"
-            className="mt-4 flex gap-2 overflow-x-auto pb-1"
-          >
-            {navigationItems.map(({ label, to }) => (
-              <NavLink
-                end={to === '/app'}
-                key={to}
-                to={to}
-                className={({ isActive }) =>
-                  cn(
-                    'shrink-0 rounded-full border px-3 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-muted-teal',
-                    isActive
-                      ? 'border-clinical-navy bg-clinical-navy text-white'
-                      : 'border-ink/10 bg-white text-ink/65',
-                  )
-                }
-              >
-                {label}
-              </NavLink>
-            ))}
-          </nav>
+          {mobileNavigationOpen && (
+            <div className="mt-4 border-t border-ink/10 pt-4" id="mobile-navigation">
+              <NavigationList onNavigate={() => setMobileNavigationOpen(false)} />
+              <div className="mt-6 border-t border-ink/10 pt-4">
+                <Button
+                  className="w-full justify-center"
+                  disabled={pending}
+                  onClick={() => void signOut()}
+                  variant="ghost"
+                >
+                  <LogOut aria-hidden="true" className="size-4" /> Sign out
+                </Button>
+                {error && (
+                  <div className="mt-3">
+                    <ErrorMessage>{error}</ErrorMessage>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </header>
 
         <main
-          className="min-h-screen px-4 py-6 sm:px-8 sm:py-10"
+          aria-busy={pending}
+          className="safe-area-bottom min-h-screen px-4 py-6 sm:px-8 sm:py-10"
           id="main-content"
+          ref={mainRef}
           tabIndex={-1}
         >
           <div className="mx-auto max-w-6xl">
-            <div className="mb-8 flex items-center gap-2 rounded-2xl border border-muted-teal/20 bg-soft-teal px-4 py-3 text-sm text-clinical-navy">
-              <Sparkles aria-hidden="true" className="size-4 shrink-0" />
-              <span>
-                Signed-in workspace. Your study tools and private birthday space stay
-                behind authentication.
-              </span>
-            </div>
-            <div className="mb-6 space-y-3">
-              <Button
-                variant="secondary"
-                disabled={pending}
-                onClick={async () => {
-                  setError('')
-                  setPending(true)
-                  try {
-                    await authService.signOut()
-                  } catch {
-                    setError('Sign-out failed. Check your connection and try again.')
-                  } finally {
-                    setPending(false)
-                  }
-                }}
-              >
-                {pending ? 'Signing out…' : 'Sign out'}
-              </Button>
-              {error && <ErrorMessage>{error}</ErrorMessage>}
-            </div>
             <Outlet />
           </div>
         </main>

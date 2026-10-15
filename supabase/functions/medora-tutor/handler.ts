@@ -2,11 +2,16 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '../../../src/types/database.ts'
 import { tutorRequestSchema, type TutorRequest } from '../_shared/tutor-contracts.ts'
 import { classifyTutorInput } from '../_shared/tutor-safety.ts'
-import { allowedTutorOrigin, parseTutorConfig, type Env } from './config.ts'
+import {
+  allowedTutorOrigin,
+  isValidSupabaseUrl,
+  parseTutorConfig,
+  type Env,
+} from './config.ts'
 import { TutorFailure, type FailureCode } from './errors.ts'
 import { buildTutorMessages, type AuthorizedStudyContext } from './prompts.ts'
 import {
-  createOpenAIProvider,
+  createOpenRouterProvider,
   generateWithTimeout,
   readLimitedJson,
 } from './provider.ts'
@@ -21,6 +26,51 @@ import {
 } from './runtime.ts'
 
 type TutorSupabaseClient = SupabaseClient<Database>
+
+const AUTH_TIMEOUT_MS = 5000
+const CONTEXT_TIMEOUT_MS = 7000
+const QUOTA_TIMEOUT_MS = 4000
+const ACCOUNTING_TIMEOUT_MS = 3000
+
+function boundedFetch(
+  fetcher: typeof fetch,
+  timeoutMs: number,
+  parentSignal?: AbortSignal,
+): typeof fetch {
+  return async (input, init) => {
+    const controller = new AbortController()
+    const abort = () => controller.abort()
+    const signals = [init?.signal, parentSignal].filter(
+      (signal): signal is AbortSignal => Boolean(signal),
+    )
+    signals.forEach((signal) => {
+      if (signal.aborted) controller.abort()
+      else signal.addEventListener('abort', abort, { once: true })
+    })
+    const timer = setTimeout(() => controller.abort(), timeoutMs)
+    try {
+      return await fetcher(input, { ...init, signal: controller.signal })
+    } finally {
+      clearTimeout(timer)
+      signals.forEach((signal) => signal.removeEventListener('abort', abort))
+    }
+  }
+}
+
+function stageSignal(parent: AbortSignal | undefined, timeoutMs: number) {
+  const controller = new AbortController()
+  const abort = () => controller.abort()
+  if (parent?.aborted) abort()
+  else parent?.addEventListener('abort', abort, { once: true })
+  const timer = setTimeout(abort, timeoutMs)
+  return {
+    signal: controller.signal,
+    dispose() {
+      clearTimeout(timer)
+      parent?.removeEventListener('abort', abort)
+    },
+  }
+}
 
 // The Deno entrypoint supplies server environment values. Fetch injection lets
 // tests exercise the real Supabase RPC builders without a network or credentials.
@@ -39,15 +89,24 @@ export function createTutorHandler(env: Env, fetcher: typeof fetch = fetch) {
     return tutorPayloadResponse(payload, origin, allowedOrigin)
   }
 
-  async function authorizedClient(authorization: string) {
-    if (!supabaseUrl || !supabaseAnonKey) throw new TutorFailure('AUTH_REQUIRED')
+  async function authorizedClient(authorization: string, signal: AbortSignal) {
+    if (!supabaseUrl || !supabaseAnonKey) throw new TutorFailure('TUTOR_UNAVAILABLE')
     const client = createClient(supabaseUrl, supabaseAnonKey, {
-      global: { headers: { Authorization: authorization }, fetch: fetcher },
+      global: {
+        headers: { Authorization: authorization },
+        fetch: boundedFetch(fetcher, AUTH_TIMEOUT_MS, signal),
+      },
       auth: { persistSession: false, autoRefreshToken: false },
     })
     const token = authorization.replace(/^Bearer\s+/i, '')
     const result = await client.auth.getUser(token)
-    if (result.error || !result.data.user) throw new TutorFailure('AUTH_REQUIRED')
+    if (result.error) {
+      const status = 'status' in result.error ? result.error.status : undefined
+      throw new TutorFailure(
+        status === 401 || status === 403 ? 'AUTH_REQUIRED' : 'TUTOR_UNAVAILABLE',
+      )
+    }
+    if (!result.data.user) throw new TutorFailure('AUTH_REQUIRED')
     return { client, user: result.data.user }
   }
 
@@ -108,25 +167,43 @@ export function createTutorHandler(env: Env, fetcher: typeof fetch = fetch) {
     if (!config) return respond('TUTOR_UNAVAILABLE', origin)
     if (origin && origin !== config.allowedOrigin)
       return respond('INVALID_REQUEST', origin, 403)
-    if (!serviceRoleKey || !supabaseUrl || !supabaseAnonKey)
+    if (
+      !serviceRoleKey ||
+      !supabaseUrl ||
+      !supabaseAnonKey ||
+      !isValidSupabaseUrl(supabaseUrl)
+    )
       return respond('TUTOR_UNAVAILABLE', origin)
     const authorization = request.headers.get('authorization')
     if (!authorization?.match(/^Bearer\s+\S+$/i))
       return respond('AUTH_REQUIRED', origin)
     if (request.signal.aborted) return respond('CANCELLED', origin)
 
+    const authStage = stageSignal(request.signal, AUTH_TIMEOUT_MS)
     let auth: Awaited<ReturnType<typeof authorizedClient>>
     try {
-      auth = await authorizedClient(authorization)
-    } catch {
-      return respond('AUTH_REQUIRED', origin)
+      auth = await authorizedClient(authorization, authStage.signal)
+    } catch (cause) {
+      return respond(
+        request.signal.aborted
+          ? 'CANCELLED'
+          : cause instanceof TutorFailure
+            ? cause.code
+            : 'TUTOR_UNAVAILABLE',
+        origin,
+      )
+    } finally {
+      authStage.dispose()
     }
     if (request.signal.aborted) return respond('CANCELLED', origin)
     let parsed: unknown
+    const bodyStage = stageSignal(request.signal, AUTH_TIMEOUT_MS)
     try {
-      parsed = await readLimitedJson(request, maxTutorBodyBytes, request.signal)
+      parsed = await readLimitedJson(request, maxTutorBodyBytes, bodyStage.signal)
     } catch {
       return respond(request.signal.aborted ? 'CANCELLED' : 'INVALID_REQUEST', origin)
+    } finally {
+      bodyStage.dispose()
     }
     const parsedRequest = tutorRequestSchema.safeParse(parsed)
     if (!parsedRequest.success) return respond('INVALID_REQUEST', origin)
@@ -138,23 +215,54 @@ export function createTutorHandler(env: Env, fetcher: typeof fetch = fetch) {
     if (requestCharacters > config.maxInputCharacters)
       return respond('INVALID_REQUEST', origin)
     const safety = classifyTutorInput(
-      `${tutorRequest.message}\n${tutorRequest.context.sourceText}\n${tutorRequest.history.map((item) => item.content).join('\n')}`,
+      `${tutorRequest.message}\n${tutorRequest.context.sourceText}\n${tutorRequest.context.sourceTitle}\n${tutorRequest.history.map((item) => item.content).join('\n')}`,
     )
     if (!safety.allowed) return respond('EDUCATIONAL_BOUNDARY', origin)
     let studyContext: AuthorizedStudyContext
     try {
-      studyContext = await selectedContext(auth.client, tutorRequest)
+      const contextStage = stageSignal(request.signal, CONTEXT_TIMEOUT_MS)
+      try {
+        const contextClient = createClient(supabaseUrl, supabaseAnonKey, {
+          global: {
+            headers: { Authorization: authorization },
+            fetch: boundedFetch(fetcher, CONTEXT_TIMEOUT_MS, contextStage.signal),
+          },
+          auth: { persistSession: false, autoRefreshToken: false },
+        })
+        studyContext = await selectedContext(contextClient, tutorRequest)
+      } finally {
+        contextStage.dispose()
+      }
     } catch (cause) {
       return respond(
-        cause instanceof TutorFailure ? cause.code : 'CONTEXT_UNAVAILABLE',
+        request.signal.aborted
+          ? 'CANCELLED'
+          : cause instanceof TutorFailure
+            ? cause.code
+            : 'CONTEXT_UNAVAILABLE',
         origin,
       )
     }
+    const contextSafety = classifyTutorInput(
+      JSON.stringify({
+        subject: studyContext.subject,
+        topic: studyContext.topic,
+        tasks: studyContext.tasks.map((task) => task.title),
+      }),
+    )
+    if (!contextSafety.allowed) return respond('EDUCATIONAL_BOUNDARY', origin)
+    const contextCharacters =
+      tutorRequest.context.sourceTitle.length +
+      (studyContext.subject?.length ?? 0) +
+      (studyContext.topic?.length ?? 0) +
+      studyContext.tasks.reduce((total, task) => total + task.title.length, 0)
+    if (requestCharacters + contextCharacters > config.maxInputCharacters)
+      return respond('INVALID_REQUEST', origin)
     if (request.signal.aborted) return respond('CANCELLED', origin)
 
     const service = createClient<Database>(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
-      global: { fetch: fetcher },
+      global: { fetch: boundedFetch(fetcher, QUOTA_TIMEOUT_MS) },
     })
     let reservation: Awaited<ReturnType<typeof service.rpc>>
     try {
@@ -177,7 +285,7 @@ export function createTutorHandler(env: Env, fetcher: typeof fetch = fetch) {
     let outcome: 'succeeded' | 'failed' | 'cancelled' = 'failed'
     let output = { text: '', inputTokens: 0, outputTokens: 0 }
     try {
-      const provider = createOpenAIProvider(
+      const provider = createOpenRouterProvider(
         {
           apiKey: config.apiKey,
           model: config.model,
@@ -206,8 +314,12 @@ export function createTutorHandler(env: Env, fetcher: typeof fetch = fetch) {
       }
       return respond('PROVIDER_UNAVAILABLE', origin)
     } finally {
+      const accounting = createClient<Database>(supabaseUrl, serviceRoleKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+        global: { fetch: boundedFetch(fetcher, ACCOUNTING_TIMEOUT_MS) },
+      })
       await finishTutorUsage(
-        service,
+        accounting,
         auth.user.id,
         tutorRequest.requestId,
         outcome,

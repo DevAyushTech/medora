@@ -5,7 +5,10 @@ import { cn } from '../../lib/cn'
 export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn('rounded-2xl border border-ink/10 bg-white shadow-sm', className)}
+      className={cn(
+        'rounded-2xl border border-border bg-surface shadow-[var(--medora-card-shadow)]',
+        className,
+      )}
       {...props}
     />
   )
@@ -13,7 +16,7 @@ export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
 
 export function CardHeader({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn('border-b border-ink/10 p-5 sm:p-6', className)} {...props} />
+    <div className={cn('border-b border-border p-5 sm:p-6', className)} {...props} />
   )
 }
 

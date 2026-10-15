@@ -26,6 +26,11 @@ const request = {
   history: [],
 }
 
+const flashcardRequest = {
+  ...request,
+  operation: 'flashcards' as const,
+}
+
 describe('tutor runtime boundaries', () => {
   it('accepts only validated generated artifacts and rejects non-object JSON', () => {
     expect(
@@ -40,6 +45,24 @@ describe('tutor runtime boundaries', () => {
         request,
         '{"questions":[{"prompt":"Q1","options":["A","B"],"correctIndex":0,"explanation":"Why."},{"prompt":"Q2","options":["A","B"],"correctIndex":1,"explanation":"Why."}]}',
       ),
+    ).toThrowError()
+  })
+
+  it('requires the exact requested number of valid flashcards', () => {
+    expect(
+      parseTutorResult(
+        flashcardRequest,
+        '{"cards":[{"front":"What is preload?","back":"The ventricular filling load."}]}',
+      ),
+    ).toMatchObject({ operation: 'flashcards' })
+    expect(() =>
+      parseTutorResult(
+        { ...flashcardRequest, context: { ...request.context, questionCount: 2 } },
+        '{"cards":[{"front":"Q","back":"A"}]}',
+      ),
+    ).toThrowError()
+    expect(() =>
+      parseTutorResult(flashcardRequest, '{"cards":[{"front":"","back":"Answer"}]}'),
     ).toThrowError()
   })
 

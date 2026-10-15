@@ -27,13 +27,20 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
+  const openerRef = useRef<HTMLElement | null>(null)
   const id = useId()
   useEffect(() => {
     const dialog = ref.current
     if (open && dialog && !dialog.open) {
+      openerRef.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null
       dialog.showModal()
       cancelRef.current?.focus()
-    } else if (!open && dialog?.open) dialog.close()
+    } else if (!open && dialog?.open) {
+      dialog.close()
+      openerRef.current?.focus()
+      openerRef.current = null
+    }
   }, [open])
 
   return (

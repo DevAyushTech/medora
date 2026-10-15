@@ -34,7 +34,7 @@ export function DashboardPage() {
   const dateFormat = data?.preferences.date_format ?? 'long'
   const now = useNow()
   const revisionInsights = useRevisionInsights(
-    data ? localDateTimeParts(now, timezone).date : '1970-01-01',
+    data ? localDateTimeParts(now, timezone).date : null,
   )
 
   const taskMetrics = useMemo(
@@ -55,24 +55,28 @@ export function DashboardPage() {
         id: item.id,
         label: item.name,
         type: 'Subject',
+        to: '/app/curriculum',
         timestamp: item.updated_at,
       })),
       ...data.topics.map((item) => ({
         id: item.id,
         label: item.title,
         type: 'Topic',
+        to: '/app/curriculum',
         timestamp: item.updated_at,
       })),
       ...data.tasks.map((item) => ({
         id: item.id,
         label: item.title,
         type: 'Task',
+        to: '/app/study-plan',
         timestamp: item.updated_at,
       })),
     ]
       .sort((a, b) => b.timestamp.localeCompare(a.timestamp))
       .slice(0, 5)
   }, [data])
+  const nextAction = overdueTasks[0] ?? todayTasks.find((task) => !isTaskComplete(task))
 
   return (
     <DataState
@@ -128,7 +132,7 @@ export function DashboardPage() {
                 <MetricCard
                   icon={CalendarClock}
                   label="Upcoming"
-                  value={String(upcomingTasks.length)}
+                  value={String(taskMetrics.upcoming.length)}
                   detail="next scheduled tasks"
                 />
                 <MetricCard
@@ -140,6 +144,52 @@ export function DashboardPage() {
                   detail="custom curriculum"
                 />
               </div>
+
+              <Card className="mt-6 overflow-hidden border-clinical-navy/10 bg-clinical-navy text-white">
+                <CardContent className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-soft-teal">
+                      Next best step
+                    </p>
+                    <h2 className="mt-2 text-xl font-semibold">
+                      {nextAction
+                        ? nextAction.title
+                        : revisionInsights.data?.due
+                          ? 'Complete today’s flashcard review'
+                          : 'Choose one topic to study next'}
+                    </h2>
+                    <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/75">
+                      {nextAction
+                        ? nextAction.due_date
+                          ? formatTaskDue(nextAction, dateFormat)
+                          : 'A saved task waiting in your study plan.'
+                        : revisionInsights.data?.due
+                          ? `${revisionInsights.data.due} card${revisionInsights.data.due === 1 ? '' : 's'} are due for review.`
+                          : 'Keep the next action small and specific. Your progress is based on saved study data.'}
+                    </p>
+                  </div>
+                  <Link
+                    className={buttonClassName(
+                      'secondary',
+                      'shrink-0 self-start sm:self-auto',
+                    )}
+                    to={
+                      nextAction
+                        ? '/app/study-plan'
+                        : revisionInsights.data?.due
+                          ? '/app/flashcards/review'
+                          : '/app/curriculum'
+                    }
+                  >
+                    {nextAction
+                      ? 'Open study plan'
+                      : revisionInsights.data?.due
+                        ? 'Review cards'
+                        : 'Open curriculum'}
+                    <ArrowRight aria-hidden="true" className="size-4" />
+                  </Link>
+                </CardContent>
+              </Card>
 
               <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(18rem,0.8fr)]">
                 <Card>
@@ -187,6 +237,14 @@ export function DashboardPage() {
                         {upcomingTasks.map((task) => (
                           <TaskRow key={task.id} task={task} dateFormat={dateFormat} />
                         ))}
+                        {taskMetrics.upcoming.length > upcomingTasks.length ? (
+                          <Link
+                            className="inline-flex pt-2 text-sm font-semibold text-muted-teal underline"
+                            to="/app/study-plan"
+                          >
+                            View all {taskMetrics.upcoming.length} upcoming tasks
+                          </Link>
+                        ) : null}
                       </div>
                     ) : (
                       <NoInlineState text="No upcoming deadlines yet." />
@@ -213,7 +271,9 @@ export function DashboardPage() {
                   </Link>
                 </CardHeader>
                 <CardContent>
-                  {revisionInsights.data ? (
+                  {revisionInsights.loading ? (
+                    <NoInlineState text="Loading saved revision activity…" />
+                  ) : revisionInsights.data ? (
                     <div className="grid gap-3 sm:grid-cols-4">
                       <Insight value={revisionInsights.data.due} label="Cards due" />
                       <Insight value={revisionInsights.data.fresh} label="New cards" />
@@ -294,9 +354,12 @@ export function DashboardPage() {
                             className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
                             key={`${item.type}-${item.id}`}
                           >
-                            <span className="min-w-0 truncate font-medium text-clinical-navy">
+                            <Link
+                              className="min-w-0 truncate font-medium text-clinical-navy underline-offset-4 hover:underline"
+                              to={item.to}
+                            >
                               {item.label}
-                            </span>
+                            </Link>
                             <StatusBadge>{item.type}</StatusBadge>
                           </li>
                         ))}
@@ -356,8 +419,10 @@ function TaskRow({
 }) {
   const complete = isTaskComplete(task)
   return (
-    <div className="flex items-start gap-3 rounded-xl border border-ink/10 p-3">
+    <div className="flex min-w-0 items-start gap-3 rounded-xl border border-border p-3">
       <span
+        aria-label={complete ? 'Completed' : 'Not completed'}
+        role="img"
         className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border ${complete ? 'border-muted-teal bg-medical-sage text-clinical-navy' : 'border-ink/20'}`}
       >
         {complete ? <CheckCircle2 aria-hidden="true" className="size-4" /> : null}

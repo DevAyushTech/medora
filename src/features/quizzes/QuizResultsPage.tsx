@@ -1,53 +1,57 @@
 import { CheckCircle2, RotateCcw, XCircle } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
 import { Card, CardContent, CardHeader } from '../../components/ui/Card'
 import { DataState } from '../../components/ui/DataState'
-import { ErrorMessage } from '../../components/ui/ErrorMessage'
 import { PageHeading } from '../../components/ui/PageHeading'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import { useStudyWorkspace } from '../../hooks/useStudyWorkspace'
-import { loadQuizAttempt, safeRevisionError } from '../../lib/data/revision'
-import type { QuizAttempt, QuizResponse } from '../../types/database'
+import {
+  loadQuizAttempt,
+  safeRevisionError,
+  type QuizAttemptResult,
+} from '../../lib/data/revision'
+import type { QuizResponse } from '../../types/database'
 
 export function QuizResultsPage() {
   const { attemptId, quizId } = useParams()
   const workspace = useStudyWorkspace()
-  const [attempt, setAttempt] = useState<QuizAttempt | null>(null)
+  const [attempt, setAttempt] = useState<QuizAttemptResult | null>(null)
   const [responses, setResponses] = useState<QuizResponse[]>([])
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [error, setError] = useState('')
-  useEffect(() => {
+  const load = useCallback(async () => {
     if (!attemptId || !quizId) return
-    let active = true
-    queueMicrotask(() => {
-      void loadQuizAttempt(attemptId, quizId)
-        .then((result) => {
-          if (!active) return
-          setAttempt(result.attempt)
-          setResponses(result.responses)
-          setStatus('ready')
-        })
-        .catch((cause) => {
-          if (!active) return
-          setError(safeRevisionError(cause, 'Quiz result could not be loaded.'))
-          setStatus('error')
-        })
-    })
-    return () => {
-      active = false
+    setStatus('loading')
+    setError('')
+    try {
+      const result = await loadQuizAttempt(attemptId, quizId)
+      setAttempt(result.attempt)
+      setResponses(result.responses)
+      setStatus('ready')
+    } catch (cause) {
+      setError(safeRevisionError(cause, 'Quiz result could not be loaded.'))
+      setStatus('error')
     }
   }, [attemptId, quizId])
+  useEffect(() => {
+    queueMicrotask(() => void load())
+  }, [load])
   return (
     <DataState
-      error={error}
+      error={error || workspace.error}
+      loaded={status !== 'loading'}
       loading={status === 'loading' || workspace.status === 'loading'}
-      onRetry={() => window.location.reload()}
+      onRetry={() => {
+        void load()
+        void workspace.reload()
+      }}
     >
       {status === 'ready' && attempt ? (
         <>
           <PageHeading
+            compact
             description="This result is based on the saved question snapshots from this attempt."
             eyebrow="Quiz result"
             title="Review what you learned."
@@ -98,6 +102,9 @@ export function QuizResultsPage() {
                       <XCircle className="size-5" />
                     )}
                   </div>
+                  <span className="sr-only">
+                    {response.is_correct ? 'Correct answer' : 'Incorrect answer'}
+                  </span>
                   <div>
                     <p className="text-sm font-semibold text-clinical-navy">
                       Question {index + 1}
@@ -134,9 +141,7 @@ export function QuizResultsPage() {
             ))}
           </div>
         </>
-      ) : (
-        <ErrorMessage>{error || 'This result is unavailable.'}</ErrorMessage>
-      )}
+      ) : null}
     </DataState>
   )
 }

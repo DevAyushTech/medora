@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { MemoryRouter } from 'react-router-dom'
 
 import { TutorPage } from '../../src/features/tutor/TutorPage'
 
@@ -44,11 +45,21 @@ describe('tutor page', () => {
     requestTutor.mockReset()
   })
 
-  it('starts with an accessible session-only composer and safety guidance', () => {
-    render(<TutorPage />)
-    expect(
-      screen.getByRole('heading', { name: 'Study it until it makes sense.' }),
-    ).toBeInTheDocument()
+  function renderTutor(initialEntry = '/app/ai-tutor') {
+    return render(
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <TutorPage />
+      </MemoryRouter>,
+    )
+  }
+
+  it('starts with an accessible session-only composer and safety guidance', async () => {
+    renderTutor()
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', { name: 'Study it until it makes sense.' }),
+      ).toBeInTheDocument(),
+    )
     expect(screen.getByRole('textbox', { name: 'Tutor message' })).toBeInTheDocument()
     expect(
       screen.getByText('Session-only history · not stored by MEDORA'),
@@ -59,7 +70,7 @@ describe('tutor page', () => {
 
   it('fills a starter prompt without submitting it', async () => {
     const user = userEvent.setup()
-    render(<TutorPage />)
+    renderTutor()
     await user.click(
       screen.getByRole('button', { name: /Explain a difficult concept/ }),
     )

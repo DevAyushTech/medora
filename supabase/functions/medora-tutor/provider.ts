@@ -75,7 +75,7 @@ const completionSchema = z.object({
 
 // One adapter, one fixed documented endpoint. No upstream URL or key from the browser.
 // Streaming is deliberately disabled so the whole answer can be validated before display.
-export function createOpenAIProvider(
+export function createOpenRouterProvider(
   config: Pick<TutorConfig, 'apiKey' | 'model'>,
   fetcher: typeof fetch = fetch,
 ): TutorProvider {
@@ -84,26 +84,35 @@ export function createOpenAIProvider(
     async generate(input) {
       try {
         if (input.signal.aborted) throw new TutorFailure('CANCELLED')
-        const response = await fetcher('https://openrouter.ai/api/v1/chat/completions', {
-          method: 'POST',
-          redirect: 'error',
-          signal: input.signal,
-          headers: {
-            Authorization: `Bearer ${config.apiKey}`,
-            'Content-Type': 'application/json',
+        const response = await fetcher(
+          'https://openrouter.ai/api/v1/chat/completions',
+          {
+            method: 'POST',
+            redirect: 'error',
+            signal: input.signal,
+            headers: {
+              Authorization: `Bearer ${config.apiKey}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              model: config.model,
+              messages: input.messages,
+              max_tokens: input.maxOutputTokens,
+              store: false,
+              stream: false,
+              n: 1,
+              ...(input.json ? { response_format: { type: 'json_object' } } : {}),
+            }),
           },
-          body: JSON.stringify({
-            model: config.model,
-            messages: input.messages,
-            max_tokens: input.maxOutputTokens,
-            store: false,
-            stream: false,
-            n: 1,
-            ...(input.json ? { response_format: { type: 'json_object' } } : {}),
-          }),
-        })
+        )
         if (!response.ok) {
+          console.warn('[medora-tutor] upstream response rejected', {
+            status: response.status,
+            model: config.model,
+          })
           void response.body?.cancel().catch(() => undefined)
+          if (response.status === 401 || response.status === 403)
+            throw new TutorFailure('PROVIDER_AUTH')
           throw new TutorFailure(
             response.status === 429 ? 'PROVIDER_BUSY' : 'PROVIDER_UNAVAILABLE',
           )
@@ -118,39 +127,37 @@ export function createOpenAIProvider(
         }
         const choice = parsed.choices[0]
 
-if (choice.message.refusal) {
-  throw new TutorFailure('EDUCATIONAL_BOUNDARY')
-}
+        if (choice.message.refusal) {
+          throw new TutorFailure('EDUCATIONAL_BOUNDARY')
+        }
 
-if (choice.finish_reason === 'length') {
-  throw new TutorFailure('MALFORMED_RESPONSE')
-}
+        // Non-streaming completions must terminate normally. A null or
+        // provider-specific finish reason is not a complete tutor answer.
+        if (choice.finish_reason !== 'stop') {
+          throw new TutorFailure('MALFORMED_RESPONSE')
+        }
 
-if (
-  choice.finish_reason &&
-  choice.finish_reason !== 'stop'
-) {
-  throw new TutorFailure('MALFORMED_RESPONSE')
-}
+        const content = choice.message.content
 
-const content = choice.message.content
+        if (!content) {
+          throw new TutorFailure('MALFORMED_RESPONSE')
+        }
 
-if (!content) {
-  throw new TutorFailure('MALFORMED_RESPONSE')
-}
+        if (input.signal.aborted) {
+          throw new TutorFailure('CANCELLED')
+        }
 
-if (input.signal.aborted) {
-  throw new TutorFailure('CANCELLED')
-}
-
-return {
-  text: content,
-  inputTokens: parsed.usage?.prompt_tokens ?? 0,
-  outputTokens: parsed.usage?.completion_tokens ?? 0,
-}
+        return {
+          text: content,
+          inputTokens: parsed.usage?.prompt_tokens ?? 0,
+          outputTokens: parsed.usage?.completion_tokens ?? 0,
+        }
       } catch (cause) {
         if (input.signal.aborted) throw new TutorFailure('CANCELLED')
         if (cause instanceof TutorFailure) throw cause
+        console.warn('[medora-tutor] upstream request failed', {
+          kind: cause instanceof Error ? cause.name : 'unknown',
+        })
         throw new TutorFailure('PROVIDER_UNAVAILABLE')
       }
     },
@@ -161,7 +168,11 @@ export async function generateWithTimeout(
   provider: TutorProvider,
   input: Omit<Parameters<TutorProvider['generate']>[0], 'signal'>,
   signal: AbortSignal,
-  timeoutMs = 20000,
+  // Keep this below the Edge Function/platform deadline and the 60-second
+  // reservation lease. Authentication, context reads, and accounting happen
+  // outside this timer, so a longer value can turn a provider timeout into an
+  // unstructured platform 504.
+  timeoutMs = 18000,
 ) {
   if (signal.aborted) throw new TutorFailure('CANCELLED')
   const controller = new AbortController()

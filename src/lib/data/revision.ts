@@ -25,10 +25,12 @@ export type QuizSession = PublicQuiz & {
   answerVersion: number
   answers: Record<string, number[]>
 }
+export type QuizAttemptResult = Omit<QuizAttempt, 'user_id'>
 
 const uuid = z.string().uuid()
 export const flashcardInputSchema = z
   .object({
+    id: uuid.optional(),
     front: z.string().trim().min(1, 'Write a prompt on the front.').max(10000),
     back: z.string().trim().min(1, 'Write an answer on the back.').max(10000),
     subjectId: uuid.nullable(),
@@ -42,6 +44,7 @@ export const flashcardInputSchema = z
   })
 
 export const quizInputSchema = z.object({
+  id: uuid.optional(),
   title: z.string().trim().min(1, 'Enter a quiz title.').max(240),
   description: z.string().trim().max(2000),
   subjectId: uuid.nullable(),
@@ -50,6 +53,7 @@ export const quizInputSchema = z.object({
 
 export const questionInputSchema = z
   .object({
+    id: uuid.optional(),
     questionType: z.enum(['single_choice', 'multiple_select', 'true_false']),
     prompt: z.string().trim().min(1, 'Enter a question.').max(10000),
     options: z
@@ -108,9 +112,11 @@ export async function listFlashcards() {
 
 export async function createFlashcard(input: unknown) {
   const value = flashcardInputSchema.parse(input)
+  const cardId = value.id ?? crypto.randomUUID()
   const { data, error } = await client()
     .from('flashcards')
     .insert({
+      id: cardId,
       user_id: await userId(),
       front: value.front,
       back: value.back,
@@ -121,7 +127,15 @@ export async function createFlashcard(input: unknown) {
     })
     .select('*')
     .single()
-  if (error || !data) throw new Error('Flashcard could not be created.')
+  if (error || !data) {
+    const existing = await client()
+      .from('flashcards')
+      .select('*')
+      .eq('id', cardId)
+      .maybeSingle()
+    if (!existing.error && existing.data) return existing.data
+    throw new Error('Flashcard could not be created.')
+  }
   return data
 }
 
@@ -274,9 +288,11 @@ export async function listQuizzes() {
 
 export async function createQuiz(input: unknown) {
   const value = quizInputSchema.parse(input)
+  const quizId = value.id ?? crypto.randomUUID()
   const { data, error } = await client()
     .from('quizzes')
     .insert({
+      id: quizId,
       user_id: await userId(),
       title: value.title,
       description: value.description,
@@ -286,7 +302,15 @@ export async function createQuiz(input: unknown) {
     })
     .select('*')
     .single()
-  if (error || !data) throw new Error('Quiz could not be created.')
+  if (error || !data) {
+    const existing = await client()
+      .from('quizzes')
+      .select('*')
+      .eq('id', quizId)
+      .maybeSingle()
+    if (!existing.error && existing.data) return existing.data
+    throw new Error('Quiz could not be created.')
+  }
   return data
 }
 
@@ -329,9 +353,11 @@ export async function duplicateQuiz(id: string) {
 
 export async function createQuestion(quizId: string, input: unknown) {
   const value = questionInputSchema.parse(input)
+  const questionId = value.id ?? crypto.randomUUID()
   const { data, error } = await client()
     .from('quiz_questions')
     .insert({
+      id: questionId,
       user_id: await userId(),
       quiz_id: uuid.parse(quizId),
       topic_id: value.topicId,
@@ -346,7 +372,15 @@ export async function createQuestion(quizId: string, input: unknown) {
     })
     .select('*')
     .single()
-  if (error || !data) throw new Error('Question could not be created.')
+  if (error || !data) {
+    const existing = await client()
+      .from('quiz_questions')
+      .select('*')
+      .eq('id', questionId)
+      .maybeSingle()
+    if (!existing.error && existing.data) return existing.data
+    throw new Error('Question could not be created.')
+  }
   return data
 }
 
@@ -411,7 +445,10 @@ export async function loadQuizForTaking(id: string): Promise<PublicQuiz> {
   return { quiz: session.quiz, questions: session.questions }
 }
 
-export async function startQuizAttempt(id: string): Promise<QuizSession> {
+export async function startQuizAttempt(
+  id: string,
+  requestId: string = crypto.randomUUID(),
+): Promise<QuizSession> {
   const quizResult = await client()
     .from('quizzes')
     .select('*')
@@ -420,7 +457,7 @@ export async function startQuizAttempt(id: string): Promise<QuizSession> {
   if (quizResult.error || !quizResult.data) throw new Error('Quiz could not be loaded.')
   const { data, error } = await client().rpc('start_quiz_attempt', {
     target_quiz: uuid.parse(id),
-    request_id: crypto.randomUUID(),
+    request_id: uuid.parse(requestId),
   })
   if (error || !data) throw new Error('Quiz attempt could not be started.')
   const result = data as {
@@ -492,10 +529,13 @@ export async function loadQuizAttempt(attemptId: string, quizId: string) {
     responses: unknown[]
   }
   if (result.quiz_id !== quizId) throw new Error('Quiz result could not be loaded.')
+  if (!result.completed_at)
+    throw new Error(
+      'This attempt is still in progress. Resume it before reviewing results.',
+    )
   return {
     attempt: {
       id: result.id,
-      user_id: '',
       quiz_id: result.quiz_id,
       created_at: result.started_at,
       updated_at: result.completed_at ?? result.started_at,
@@ -505,7 +545,7 @@ export async function loadQuizAttempt(attemptId: string, quizId: string) {
       max_score: result.max_score,
       percentage: result.percentage,
       passed: result.passed,
-    } as QuizAttempt,
+    } satisfies QuizAttemptResult,
     responses: result.responses as QuizResponse[],
   }
 }

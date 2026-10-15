@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { parseTutorConfig } from '../../supabase/functions/medora-tutor/config'
 import { TutorFailure } from '../../supabase/functions/medora-tutor/errors'
 import {
-  createOpenAIProvider,
+  createOpenRouterProvider,
   generateWithTimeout,
 } from '../../supabase/functions/medora-tutor/provider'
 import { finishTutorUsage } from '../../supabase/functions/medora-tutor/runtime'
@@ -20,7 +20,7 @@ describe('tutor provider boundary', () => {
       parseTutorConfig(
         (name) =>
           ({
-            AI_TUTOR_PROVIDER: 'openai',
+            AI_TUTOR_PROVIDER: 'openrouter',
             AI_TUTOR_API_KEY: 'key',
             AI_TUTOR_MODEL: 'model',
             AI_TUTOR_ALLOWED_ORIGIN: 'https://study.example',
@@ -31,7 +31,7 @@ describe('tutor provider boundary', () => {
       parseTutorConfig(
         (name) =>
           ({
-            AI_TUTOR_PROVIDER: 'openai',
+            AI_TUTOR_PROVIDER: 'openrouter',
             AI_TUTOR_API_KEY: 'key',
             AI_TUTOR_MODEL: 'model',
             AI_TUTOR_ALLOWED_ORIGIN: 'https://study.example/path',
@@ -55,7 +55,7 @@ describe('tutor provider boundary', () => {
         { status: 200, headers: { 'Content-Type': 'application/json' } },
       ),
     )
-    const result = await createOpenAIProvider(config, fetcher).generate({
+    const result = await createOpenRouterProvider(config, fetcher).generate({
       messages: [{ role: 'user', content: 'Explain physiology.' }],
       json: false,
       maxOutputTokens: 300,
@@ -67,7 +67,7 @@ describe('tutor provider boundary', () => {
       outputTokens: 4,
     })
     expect(fetcher).toHaveBeenCalledWith(
-      'https://api.openai.com/v1/chat/completions',
+      'https://openrouter.ai/api/v1/chat/completions',
       expect.objectContaining({ redirect: 'error' }),
     )
     const init = fetcher.mock.calls[0]?.[1]
@@ -78,12 +78,62 @@ describe('tutor provider boundary', () => {
     })
   })
 
+  it('accepts successful responses when usage is omitted and rejects rate limits safely', async () => {
+    const successful = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          choices: [{ finish_reason: 'stop', message: { content: 'Answer.' } }],
+        }),
+        { status: 200 },
+      ),
+    )
+    await expect(
+      createOpenRouterProvider(config, successful).generate({
+        messages: [],
+        json: false,
+        maxOutputTokens: 300,
+        signal: new AbortController().signal,
+      }),
+    ).resolves.toMatchObject({ text: 'Answer.', inputTokens: 0, outputTokens: 0 })
+
+    const rateLimited = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response('', { status: 429 }))
+    await expect(
+      createOpenRouterProvider(config, rateLimited).generate({
+        messages: [],
+        json: false,
+        maxOutputTokens: 300,
+        signal: new AbortController().signal,
+      }),
+    ).rejects.toMatchObject({ code: 'PROVIDER_BUSY' })
+  })
+
+  it('rejects a completion without an explicit normal finish reason', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          choices: [{ finish_reason: null, message: { content: 'Incomplete.' } }],
+        }),
+        { status: 200 },
+      ),
+    )
+    await expect(
+      createOpenRouterProvider(config, fetcher).generate({
+        messages: [],
+        json: false,
+        maxOutputTokens: 300,
+        signal: new AbortController().signal,
+      }),
+    ).rejects.toMatchObject({ code: 'MALFORMED_RESPONSE' })
+  })
+
   it('classifies malformed, provider, timeout, and cancellation failures safely', async () => {
     const malformed = vi
       .fn<typeof fetch>()
       .mockResolvedValue(new Response(JSON.stringify({ choices: [] }), { status: 200 }))
     await expect(
-      createOpenAIProvider(config, malformed).generate({
+      createOpenRouterProvider(config, malformed).generate({
         messages: [],
         json: false,
         maxOutputTokens: 300,
@@ -95,7 +145,7 @@ describe('tutor provider boundary', () => {
       .fn<typeof fetch>()
       .mockResolvedValue(new Response('', { status: 500 }))
     await expect(
-      createOpenAIProvider(config, upstreamFailure).generate({
+      createOpenRouterProvider(config, upstreamFailure).generate({
         messages: [],
         json: false,
         maxOutputTokens: 300,
@@ -157,7 +207,7 @@ describe('tutor provider boundary', () => {
     const fetcher = vi
       .fn<typeof fetch>()
       .mockResolvedValue(new Response(new ReadableStream(), { status: 200 }))
-    const result = createOpenAIProvider(config, fetcher).generate({
+    const result = createOpenRouterProvider(config, fetcher).generate({
       messages: [],
       json: false,
       maxOutputTokens: 300,
@@ -165,6 +215,20 @@ describe('tutor provider boundary', () => {
     })
     controller.abort()
     await expect(result).rejects.toMatchObject({ code: 'CANCELLED' })
+  })
+
+  it('classifies provider credential rejection separately from malformed output', async () => {
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response('', { status: 401 }))
+    await expect(
+      createOpenRouterProvider(config, fetcher).generate({
+        messages: [],
+        json: false,
+        maxOutputTokens: 300,
+        signal: new AbortController().signal,
+      }),
+    ).rejects.toMatchObject({ code: 'PROVIDER_AUTH' })
   })
 
   it('keeps usage finalization errors out of the caller response path', async () => {

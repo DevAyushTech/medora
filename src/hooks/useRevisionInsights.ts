@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { loadRevisionInsights } from '../lib/data/revision'
 import { studyErrorMessage } from '../lib/errors'
 
-export function useRevisionInsights(today: string) {
+export function useRevisionInsights(today: string | null) {
   const [data, setData] = useState<{
     due: number
     fresh: number
@@ -10,9 +10,18 @@ export function useRevisionInsights(today: string) {
     quizAttempts: number
   } | null>(null)
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
   useEffect(() => {
     let active = true
+    if (!today) {
+      return () => {
+        active = false
+      }
+    }
     queueMicrotask(() => {
+      if (!active) return
+      setLoading(true)
+      setError('')
       void loadRevisionInsights(today)
         .then((result) => {
           if (active) setData(result)
@@ -26,10 +35,13 @@ export function useRevisionInsights(today: string) {
               ),
             )
         })
+        .finally(() => {
+          if (active) setLoading(false)
+        })
     })
     return () => {
       active = false
     }
   }, [today])
-  return { data, error }
+  return { data, error, loading }
 }

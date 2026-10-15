@@ -89,7 +89,7 @@ export type QuizResponse = {
   created_at: string
   id: string
   user_id: string
-  quiz_id: string
+  quiz_id: string | null
   attempt_id: string
   question_id: string
   selected_index: number | null
@@ -123,7 +123,7 @@ export type QuizQuestion = Owned & {
   position: number
 }
 export type QuizAttempt = Owned & {
-  quiz_id: string
+  quiz_id: string | null
   started_at: string
   completed_at: string | null
   score: number | null

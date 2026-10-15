@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, Copy, Edit3, Plus, Save, Trash2 } from 'lucide-react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
 import { Button } from '../../components/ui/Button'
@@ -62,6 +62,8 @@ export function QuizBuilderPage() {
   const [formError, setFormError] = useState('')
   const [pending, setPending] = useState(false)
   const [deleteQuestionId, setDeleteQuestionId] = useState<string | null>(null)
+  const manualQuizId = useRef<string | null>(null)
+  const manualQuestionId = useRef<string | null>(null)
 
   useEffect(() => {
     if (!quizId) return
@@ -104,7 +106,11 @@ export function QuizBuilderPage() {
         const result = await updateQuiz(quizId, input)
         setQuiz(result)
       } else {
-        const result = await createQuiz(input)
+        const result = await createQuiz({
+          ...input,
+          id: (manualQuizId.current ??= crypto.randomUUID()),
+        })
+        manualQuizId.current = null
         navigate(`/app/quizzes/${result.id}/edit`, { replace: true })
         setQuiz(result)
       }
@@ -148,9 +154,18 @@ export function QuizBuilderPage() {
     setPending(true)
     setFormError('')
     try {
+      if (!editingQuestionId && questions.length >= 200) {
+        throw new Error('A quiz cannot contain more than 200 questions.')
+      }
       const input = parseQuestion()
       if (editingQuestionId) await updateQuestion(editingQuestionId, input)
-      else await createQuestion(quizId, input)
+      else {
+        await createQuestion(quizId, {
+          ...input,
+          id: (manualQuestionId.current ??= crypto.randomUUID()),
+        })
+        manualQuestionId.current = null
+      }
       const result = await loadQuizForEdit(quizId)
       setQuestions(result.questions)
       setQuestion(blankQuestion)
@@ -230,13 +245,14 @@ export function QuizBuilderPage() {
 
   return (
     <DataState
-      error={error}
+      error={error || workspace.error}
       loading={status === 'loading' || workspace.status === 'loading'}
       onRetry={() => window.location.reload()}
     >
       {status === 'ready' && workspace.data ? (
         <>
           <PageHeading
+            compact
             description="Author your own question sets. MEDORA stores answer snapshots for historical attempt integrity."
             eyebrow="Quiz builder"
             title={quiz ? 'Refine your practice set.' : 'Create a practice set.'}
@@ -270,11 +286,13 @@ export function QuizBuilderPage() {
                   onChange={(event) => setSubjectId(event.target.value)}
                 >
                   <option value="">No subject</option>
-                  {workspace.data.subjects.map((subject) => (
-                    <option key={subject.id} value={subject.id}>
-                      {subject.name}
-                    </option>
-                  ))}
+                  {workspace.data.subjects
+                    .filter((subject) => !subject.archived)
+                    .map((subject) => (
+                      <option key={subject.id} value={subject.id}>
+                        {subject.name}
+                      </option>
+                    ))}
                 </Select>
                 <Input
                   label="Pass threshold (%)"
@@ -289,6 +307,11 @@ export function QuizBuilderPage() {
                   {pending ? 'Saving…' : 'Save quiz details'}
                 </Button>
               </form>
+              {formError && !quizId && (
+                <div className="mt-4">
+                  <ErrorMessage>{formError}</ErrorMessage>
+                </div>
+              )}
             </CardContent>
           </Card>
           {quizId && (
@@ -378,6 +401,11 @@ export function QuizBuilderPage() {
                         .filter(
                           (topic) =>
                             !topic.archived &&
+                            (workspace.data?.subjects.some(
+                              (subject) =>
+                                subject.id === topic.subject_id && !subject.archived,
+                            ) ??
+                              false) &&
                             (!subjectId || topic.subject_id === subjectId),
                         )
                         .map((topic) => (

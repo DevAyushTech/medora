@@ -3,11 +3,11 @@ import {
   ChevronLeft,
   ChevronRight,
   Circle,
-  Flag,
+  Info,
   Send,
 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { Button } from '../../components/ui/Button'
 import { Card, CardContent, CardHeader } from '../../components/ui/Card'
@@ -27,6 +27,7 @@ import type { QuizSession, PublicQuizQuestion } from '../../lib/data/revision'
 
 export function QuizTakePage() {
   const { quizId } = useParams()
+  const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const workspace = useStudyWorkspace()
   const [quizData, setQuizData] = useState<QuizSession | null>(null)
@@ -39,37 +40,36 @@ export function QuizTakePage() {
   const [submitError, setSubmitError] = useState('')
   const answerVersion = useRef(0)
   const saveChain = useRef(Promise.resolve())
-  useEffect(() => {
+  const questionHeadingRef = useRef<HTMLHeadingElement>(null)
+  const loadAttempt = useCallback(async () => {
     if (!quizId) return
-    let active = true
-    queueMicrotask(() => {
-      void startQuizAttempt(quizId)
-        .then((data) => {
-          if (!active) return
-          setQuizData(data)
-          setAnswers(data.answers)
-          answerVersion.current = data.answerVersion
-          setIndex(
-            data.questions.findIndex(
-              (question) => !(data.answers[question.id] ?? []).length,
-            ) < 0
-              ? 0
-              : data.questions.findIndex(
-                  (question) => !(data.answers[question.id] ?? []).length,
-                ),
-          )
-          setStatus('ready')
-        })
-        .catch((cause) => {
-          if (!active) return
-          setError(safeRevisionError(cause, 'This quiz could not be loaded.'))
-          setStatus('error')
-        })
-    })
-    return () => {
-      active = false
+    setStatus('loading')
+    setError('')
+    try {
+      const data = await startQuizAttempt(
+        quizId,
+        searchParams.get('attemptId') ?? undefined,
+      )
+      setQuizData(data)
+      setAnswers(data.answers)
+      answerVersion.current = data.answerVersion
+      const firstUnanswered = data.questions.findIndex(
+        (question) => !(data.answers[question.id] ?? []).length,
+      )
+      setIndex(firstUnanswered < 0 ? 0 : firstUnanswered)
+      setStatus('ready')
+    } catch (cause) {
+      setError(safeRevisionError(cause, 'This quiz could not be loaded.'))
+      setStatus('error')
     }
-  }, [quizId])
+  }, [quizId, searchParams])
+  useEffect(() => {
+    queueMicrotask(() => void loadAttempt())
+  }, [loadAttempt])
+  useEffect(() => {
+    if (status !== 'ready') return
+    queueMicrotask(() => questionHeadingRef.current?.focus())
+  }, [index, status])
   const questions = quizData?.questions ?? []
   const current = questions[index]
   const answeredCount = questions.filter(
@@ -130,9 +130,12 @@ export function QuizTakePage() {
   }
   return (
     <DataState
-      error={error}
+      error={error || workspace.error}
       loading={status === 'loading' || workspace.status === 'loading'}
-      onRetry={() => window.location.reload()}
+      onRetry={() => {
+        void loadAttempt()
+        void workspace.reload()
+      }}
     >
       {status === 'ready' && quizData ? (
         questions.length === 0 ? (
@@ -151,6 +154,7 @@ export function QuizTakePage() {
         ) : (
           <>
             <PageHeading
+              compact
               description={
                 quizData.quiz.description ||
                 'Unanswered questions are scored as incorrect. Answer keys stay hidden until submission.'
@@ -179,7 +183,11 @@ export function QuizTakePage() {
                       <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-teal">
                         Question {index + 1}
                       </p>
-                      <h2 className="mt-3 text-xl font-semibold leading-relaxed text-clinical-navy">
+                      <h2
+                        className="mt-3 text-xl font-semibold leading-relaxed text-clinical-navy focus:outline-none"
+                        ref={questionHeadingRef}
+                        tabIndex={-1}
+                      >
                         {current.prompt}
                       </h2>
                     </div>
@@ -187,8 +195,13 @@ export function QuizTakePage() {
                       {current.marks} mark{current.marks === 1 ? '' : 's'}
                     </span>
                   </div>
-                  <fieldset className="mt-8 space-y-3">
-                    <legend className="sr-only">Answer options</legend>
+                  <fieldset
+                    aria-labelledby={`question-${current.id}`}
+                    className="mt-8 space-y-3"
+                  >
+                    <legend className="sr-only" id={`question-${current.id}`}>
+                      Answer options for question {index + 1}: {current.prompt}
+                    </legend>
                     {current.options.map((option, optionIndex) => {
                       const selected = (answers[current.id] ?? []).includes(optionIndex)
                       return (
@@ -246,28 +259,30 @@ export function QuizTakePage() {
                   </h2>
                 </CardHeader>
                 <CardContent>
-                  <div className="grid grid-cols-5 gap-2">
+                  <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
                     {questions.map((question, questionIndex) => {
                       const answered = (answers[question.id] ?? []).length > 0
                       return (
                         <button
                           aria-label={`Go to question ${questionIndex + 1}${answered ? ', answered' : ', unanswered'}`}
-                          className={`grid size-9 place-items-center rounded-lg border text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-muted-teal ${questionIndex === index ? 'border-clinical-navy bg-clinical-navy text-white' : answered ? 'border-muted-teal bg-medical-sage text-clinical-navy' : 'border-ink/10 text-ink/55'}`}
+                          aria-current={questionIndex === index ? 'step' : undefined}
+                          className={`grid min-h-11 min-w-11 place-items-center rounded-lg border text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-muted-teal ${questionIndex === index ? 'border-clinical-navy bg-clinical-navy text-white' : answered ? 'border-muted-teal bg-medical-sage text-clinical-navy' : 'border-ink/10 text-ink-muted'}`}
                           key={question.id}
                           onClick={() => setIndex(questionIndex)}
                           type="button"
                         >
+                          <span className="sr-only">Question {questionIndex + 1}</span>
                           {answered ? (
-                            <CheckCircle2 className="size-4" />
+                            <CheckCircle2 aria-hidden="true" className="size-4" />
                           ) : (
-                            <Circle className="size-4" />
+                            <Circle aria-hidden="true" className="size-4" />
                           )}
                         </button>
                       )
                     })}
                   </div>
-                  <p className="mt-5 text-xs leading-relaxed text-ink/55">
-                    <Flag className="mr-1 inline size-3" />
+                  <p className="mt-5 text-xs leading-relaxed text-ink-muted">
+                    <Info aria-hidden="true" className="mr-1 inline size-3" />
                     Skips remain unanswered and are scored incorrect on submission.
                   </p>
                 </CardContent>

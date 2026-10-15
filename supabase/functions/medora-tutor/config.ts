@@ -45,3 +45,19 @@ export function allowedTutorOrigin(env: Env) {
   const parsed = origin.safeParse(env('AI_TUTOR_ALLOWED_ORIGIN'))
   return parsed.success ? parsed.data : null
 }
+
+export function isValidSupabaseUrl(value: string | undefined) {
+  if (!value) return false
+  try {
+    const url = new URL(value)
+    return (
+      url.origin === value &&
+      !url.username &&
+      !url.password &&
+      (url.protocol === 'https:' ||
+        (url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname)))
+    )
+  } catch {
+    return false
+  }
+}

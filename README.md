@@ -8,6 +8,11 @@ access, versioned schema migrations, RLS policies, a configurable curriculum
 workspace, task planner, data-derived dashboard, revision and quiz workspace, private
 birthday experience, and optional server-side AI tutor.
 
+The product visual and interaction language is documented in
+[`DESIGN_SYSTEM.md`](./DESIGN_SYSTEM.md). It defines the semantic color tokens,
+typography hierarchy, responsive rules, touch targets, and accessibility baseline
+used by the authenticated workspace.
+
 The repository contains no real recipient identity, birthday content, private photos,
 production credentials, or deployed-project configuration. Production launch remains
 blocked until the external Supabase, Auth, Storage, Cloudflare Pages, backup, and
@@ -221,10 +226,10 @@ supabase/functions/_shared/tutor-contracts.ts
 supabase/functions/_shared/tutor-safety.ts
 ```
 
-The first adapter is deliberately fixed to the documented OpenAI Chat Completions
-endpoint. The browser cannot choose the upstream URL, provider, model, or API key. No
-provider credentials or model ID are configured in this repository, and live inference
-has not been tested here.
+The first adapter is deliberately fixed to the OpenRouter Chat Completions endpoint.
+The browser cannot choose the upstream URL, provider, model, or API key. Provider
+credentials are not configured in this repository, and live inference has not been
+tested here.
 
 Apply the Stage 7 migration after the earlier migrations:
 
@@ -248,9 +253,9 @@ with the Supabase secrets mechanism, never in `.env`, `VITE_` variables, fronten
 or Git:
 
 ```text
-AI_TUTOR_PROVIDER=openai
+AI_TUTOR_PROVIDER=openrouter
 AI_TUTOR_API_KEY=
-AI_TUTOR_MODEL=
+AI_TUTOR_MODEL=openrouter/free
 AI_TUTOR_ALLOWED_ORIGIN=https://your-authorized-app-origin.example
 AI_TUTOR_MAX_INPUT_CHARACTERS=24000
 AI_TUTOR_MAX_OUTPUT_TOKENS=1600
@@ -270,7 +275,7 @@ pricing, are:
 
 ```bash
 supabase db push
-supabase secrets set AI_TUTOR_PROVIDER=openai AI_TUTOR_API_KEY=... AI_TUTOR_MODEL=... \
+supabase secrets set AI_TUTOR_PROVIDER=openrouter AI_TUTOR_API_KEY=... AI_TUTOR_MODEL=openrouter/free \
   AI_TUTOR_ALLOWED_ORIGIN=http://localhost:5173 AI_TUTOR_DAILY_LIMIT=20 \
   AI_TUTOR_MAX_INPUT_CHARACTERS=24000 AI_TUTOR_MAX_OUTPUT_TOKENS=1600 \
   AI_TUTOR_MIN_INTERVAL_SECONDS=3

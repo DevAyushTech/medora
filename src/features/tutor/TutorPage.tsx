@@ -5,7 +5,6 @@ import {
   Copy,
   LoaderCircle,
   MessageCircleQuestion,
-  Plus,
   RotateCcw,
   Send,
   ShieldAlert,
@@ -13,10 +12,12 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 
 import { Button } from '../../components/ui/Button'
 import { Card, CardContent, CardHeader } from '../../components/ui/Card'
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { DataState } from '../../components/ui/DataState'
 import { ErrorMessage } from '../../components/ui/ErrorMessage'
 import { Input } from '../../components/ui/Input'
@@ -206,6 +207,7 @@ function DraftCardReviewPanel({
 
 export function TutorPage() {
   const workspace = useStudyWorkspace()
+  const [searchParams] = useSearchParams()
   const [context, setContext] = useState<TutorContext>(defaultContext)
   const [operation, setOperation] = useState<TutorOperation>('chat')
   const [message, setMessage] = useState('')
@@ -223,17 +225,72 @@ export function TutorPage() {
   const [draftCards, setDraftCards] = useState<DraftCardReview[]>([])
   const [savingCards, setSavingCards] = useState(false)
   const [artifactError, setArtifactError] = useState('')
+  const [clearConfirmOpen, setClearConfirmOpen] = useState(false)
+  const [revealedQuestions, setRevealedQuestions] = useState<Record<string, boolean>>(
+    {},
+  )
   const abortController = useRef<AbortController | null>(null)
   const composerRef = useRef<HTMLTextAreaElement | null>(null)
+  const appliedQueryContext = useRef<string | null>(null)
+
+  useEffect(() => {
+    const queryContextKey = searchParams.toString()
+    if (!workspace.data || appliedQueryContext.current === queryContextKey) return
+    const requestedSubjectId = searchParams.get('subjectId') ?? ''
+    const requestedTopicId = searchParams.get('topicId') ?? ''
+    const subject = workspace.data.subjects.find(
+      (item) => !item.archived && item.id === requestedSubjectId,
+    )
+    const topic = workspace.data.topics.find(
+      (item) =>
+        !item.archived &&
+        item.id === requestedTopicId &&
+        (!subject || item.subject_id === subject.id),
+    )
+    const requestedOperation = searchParams.get('operation')
+    const operation: TutorOperation =
+      requestedOperation === 'practice_questions' ||
+      requestedOperation === 'flashcards' ||
+      requestedOperation === 'revision_plan' ||
+      requestedOperation === 'chat'
+        ? requestedOperation
+        : 'chat'
+    const starterMessage =
+      operation === 'revision_plan'
+        ? 'Draft a revision plan for this topic and my selected deadline. Do not change my saved tasks.'
+        : operation === 'flashcards'
+          ? 'Create focused draft flashcards for this topic.'
+          : operation === 'practice_questions'
+            ? 'Create practice questions for this topic.'
+            : ''
+    let active = true
+    queueMicrotask(() => {
+      if (!active) return
+      setContext((current) => ({
+        ...current,
+        subjectId: topic?.subject_id ?? subject?.id ?? null,
+        topicId: topic?.id ?? null,
+      }))
+      setOperation(operation)
+      if (starterMessage) setMessage(starterMessage)
+      appliedQueryContext.current = queryContextKey
+    })
+    return () => {
+      active = false
+    }
+  }, [searchParams, workspace.data])
 
   const selectedTopics = useMemo(
     () =>
       workspace.data?.topics.filter(
         (topic) =>
           !topic.archived &&
+          workspace.data?.subjects.some(
+            (subject) => subject.id === topic.subject_id && !subject.archived,
+          ) &&
           (!context.subjectId || topic.subject_id === context.subjectId),
       ) ?? [],
-    [context.subjectId, workspace.data?.topics],
+    [context.subjectId, workspace.data?.subjects, workspace.data?.topics],
   )
   const selectedSubject = workspace.data?.subjects.find(
     (subject) => subject.id === context.subjectId,
@@ -268,11 +325,13 @@ export function TutorPage() {
     requestMessage = message,
     requestOperation = operation,
     requestContext = context,
+    requestId?: string,
+    isRetry = false,
   ) {
     const trimmed = requestMessage.trim()
     if (!trimmed || pending) return
     const safety = classifyTutorInput(
-      `${trimmed}\n${requestContext.sourceText}\n${messages.map((item) => item.content).join('\n')}`,
+      `${trimmed}\n${requestContext.sourceText}\n${requestContext.sourceTitle}\n${messages.map((item) => item.content).join('\n')}`,
     )
     if (!safety.allowed) {
       setError(safety.message)
@@ -280,12 +339,13 @@ export function TutorPage() {
     }
     setError('')
     setArtifactError('')
+    const stableRequestId = requestId ?? crypto.randomUUID()
     setLastRequest({
       message: trimmed,
       operation: requestOperation,
       context: requestContext,
     })
-    appendMessage('user', trimmed)
+    if (!isRetry) appendMessage('user', trimmed)
     setMessage('')
     setPending(true)
     const controller = new AbortController()
@@ -293,7 +353,7 @@ export function TutorPage() {
     try {
       const result = await requestTutor(
         {
-          requestId: crypto.randomUUID(),
+          requestId: stableRequestId,
           operation: requestOperation,
           message: trimmed,
           context: requestContext,
@@ -325,6 +385,7 @@ export function TutorPage() {
             'TUTOR_UNAVAILABLE',
             'NOT_ENABLED',
             'NETWORK_ERROR',
+            'PROVIDER_AUTH',
             'PROVIDER_UNAVAILABLE',
           ].includes(cause.code)
         )
@@ -350,6 +411,7 @@ export function TutorPage() {
     try {
       for (const card of approved) {
         await createFlashcard({
+          id: card.id,
           front: card.front,
           back: card.back,
           subjectId: context.subjectId,
@@ -357,11 +419,13 @@ export function TutorPage() {
           tags: ['ai-draft'],
           flagged: false,
         })
+        // Remove each persisted card immediately. If a later insert fails,
+        // retrying only presents the cards that were not saved.
+        setDraftCards((current) => current.filter((item) => item.id !== card.id))
       }
-      setDraftCards([])
     } catch {
       setArtifactError(
-        'One or more cards could not be saved. Review the flashcard library before retrying to avoid duplicates.',
+        'Some cards could not be saved. The remaining drafts are still here for a safe retry.',
       )
     } finally {
       setSavingCards(false)
@@ -375,6 +439,12 @@ export function TutorPage() {
     setError('')
     setArtifactError('')
     setLastRequest(null)
+    setRevealedQuestions({})
+  }
+
+  function requestClearConversation() {
+    if (messages.length) setClearConfirmOpen(true)
+    else clearConversation()
   }
 
   return (
@@ -409,12 +479,15 @@ export function TutorPage() {
                 ? 'Tutor connected'
                 : providerState === 'unavailable'
                   ? 'Tutor unavailable'
-                  : 'Tutor not verified'}
+                  : 'Available when requested'}
             </div>
           </div>
 
           <div className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
-            <section aria-label="Tutor conversation" className="min-w-0">
+            <section
+              aria-label="Tutor conversation"
+              className="order-2 min-w-0 xl:order-1"
+            >
               <Card className="overflow-hidden">
                 <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-ink/10">
                   <div>
@@ -428,21 +501,19 @@ export function TutorPage() {
                   <div className="flex gap-1">
                     <Button
                       aria-label="Clear tutor conversation history"
-                      onClick={clearConversation}
+                      onClick={requestClearConversation}
                       variant="ghost"
                     >
-                      <Trash2 className="size-4" /> Clear
-                    </Button>
-                    <Button
-                      aria-label="Start a new tutor conversation"
-                      onClick={clearConversation}
-                      variant="ghost"
-                    >
-                      <Plus className="size-4" /> New
+                      <Trash2 className="size-4" /> New conversation
                     </Button>
                   </div>
                 </CardHeader>
-                <CardContent className="min-h-[24rem] space-y-5 p-4 sm:p-6">
+                <CardContent
+                  aria-busy={pending}
+                  className="min-h-[24rem] space-y-5 p-4 sm:p-6"
+                  role="log"
+                  aria-live="polite"
+                >
                   {!messages.length ? (
                     <div className="grid min-h-[20rem] place-items-center rounded-2xl border border-dashed border-ink/15 bg-warm-ivory/60 p-6 text-center">
                       <div className="max-w-md">
@@ -516,10 +587,29 @@ export function TutorPage() {
                                       </li>
                                     ))}
                                   </ol>
-                                  <p className="mt-2 text-xs leading-relaxed text-ink/55">
-                                    Answer: {question.options[question.correctIndex]}.{' '}
-                                    {question.explanation}
-                                  </p>
+                                  <Button
+                                    aria-expanded={Boolean(
+                                      revealedQuestions[`${item.id}-${index}`],
+                                    )}
+                                    onClick={() =>
+                                      setRevealedQuestions((current) => ({
+                                        ...current,
+                                        [`${item.id}-${index}`]:
+                                          !current[`${item.id}-${index}`],
+                                      }))
+                                    }
+                                    variant="ghost"
+                                  >
+                                    {revealedQuestions[`${item.id}-${index}`]
+                                      ? 'Hide answer'
+                                      : 'Reveal answer'}
+                                  </Button>
+                                  {revealedQuestions[`${item.id}-${index}`] && (
+                                    <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                                      Answer: {question.options[question.correctIndex]}.{' '}
+                                      {question.explanation}
+                                    </p>
+                                  )}
                                 </div>
                               ))}
                               <p className="text-xs text-ink/50">
@@ -532,7 +622,10 @@ export function TutorPage() {
                     ))
                   )}
                   {pending && (
-                    <div className="flex items-center gap-2 text-sm text-ink/55">
+                    <div
+                      className="flex items-center gap-2 text-sm text-ink-muted"
+                      role="status"
+                    >
                       <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" />{' '}
                       Thinking through the request…
                     </div>
@@ -571,6 +664,7 @@ export function TutorPage() {
                       aria-label="Tutor message"
                       className="min-h-28"
                       disabled={pending}
+                      maxLength={6000}
                       onChange={(event) => setMessage(event.target.value)}
                       placeholder="Ask an academic question…"
                       ref={composerRef}
@@ -611,6 +705,8 @@ export function TutorPage() {
                       lastRequest.message,
                       lastRequest.operation,
                       lastRequest.context,
+                      undefined,
+                      true,
                     )
                   }
                   variant="secondary"
@@ -625,7 +721,7 @@ export function TutorPage() {
               )}
             </section>
 
-            <aside className="space-y-5">
+            <aside className="order-1 space-y-5 xl:order-2">
               <Card>
                 <CardHeader>
                   <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-clinical-navy">
@@ -678,9 +774,16 @@ export function TutorPage() {
                   </Select>
                   <Select
                     label="Topic (optional)"
-                    onChange={(event) =>
-                      updateContext({ topicId: event.target.value || null })
-                    }
+                    onChange={(event) => {
+                      const nextTopicId = event.target.value || null
+                      const nextTopic = workspace.data?.topics.find(
+                        (topic) => topic.id === nextTopicId,
+                      )
+                      updateContext({
+                        topicId: nextTopicId,
+                        subjectId: nextTopic?.subject_id ?? context.subjectId,
+                      })
+                    }}
                     value={context.topicId ?? ''}
                   >
                     <option value="">No topic selected</option>
@@ -821,6 +924,17 @@ export function TutorPage() {
               )}
             </aside>
           </div>
+          <ConfirmDialog
+            confirmLabel="Start new conversation"
+            description="This clears the session-only tutor conversation. Saved flashcards and other study records are not affected."
+            onCancel={() => setClearConfirmOpen(false)}
+            onConfirm={() => {
+              setClearConfirmOpen(false)
+              clearConversation()
+            }}
+            open={clearConfirmOpen}
+            title="Start a new tutor conversation?"
+          />
         </>
       ) : null}
     </DataState>

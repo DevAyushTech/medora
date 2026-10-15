@@ -36,7 +36,7 @@ export async function requestTutor(
 ): Promise<TutorResult> {
   const request = tutorRequestSchema.parse(input) as TutorRequest
   const safety = classifyTutorInput(
-    `${request.message}\n${request.context.sourceText}\n${request.history.map((item) => item.content).join('\n')}`,
+    `${request.message}\n${request.context.sourceText}\n${request.context.sourceTitle}\n${request.history.map((item) => item.content).join('\n')}`,
   )
   if (!safety.allowed)
     throw new TutorRequestError(safety.message, 'EDUCATIONAL_BOUNDARY')
@@ -100,6 +100,17 @@ export async function requestTutor(
   }
   const result = tutorResultSchema.safeParse(payload)
   if (!result.success)
+    throw new TutorRequestError(
+      'The tutor returned an incomplete response. Nothing was saved.',
+      'MALFORMED_RESPONSE',
+      true,
+    )
+  if (
+    (result.data.operation === 'practice_questions' &&
+      result.data.questions.length !== request.context.questionCount) ||
+    (result.data.operation === 'flashcards' &&
+      result.data.cards.length !== request.context.questionCount)
+  )
     throw new TutorRequestError(
       'The tutor returned an incomplete response. Nothing was saved.',
       'MALFORMED_RESPONSE',

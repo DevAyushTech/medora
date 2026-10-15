@@ -29,7 +29,7 @@ const ratings: Array<{
   { value: 'again', label: 'Again', hint: 'Reset to 1 day', variant: 'ghost' },
   { value: 'hard', label: 'Hard', hint: 'Small step forward', variant: 'ghost' },
   { value: 'good', label: 'Good', hint: 'Normal recall', variant: 'secondary' },
-  { value: 'easy', label: 'Easy', hint: 'Longer interval', variant: 'primary' },
+  { value: 'easy', label: 'Easy', hint: 'Longer interval', variant: 'secondary' },
 ]
 
 export function ReviewSessionPage() {
@@ -121,9 +121,12 @@ export function ReviewSessionPage() {
     status === 'ready' && index >= queue.length && queue.length > 0
   return (
     <DataState
-      error={error}
+      error={error || workspace.error}
       loading={status === 'loading' || workspace.status === 'loading'}
-      onRetry={() => void load()}
+      onRetry={() => {
+        void load()
+        void workspace.reload()
+      }}
     >
       {empty ? (
         <NoRecords
@@ -141,6 +144,7 @@ export function ReviewSessionPage() {
       ) : card ? (
         <>
           <PageHeading
+            compact
             description={`${remaining} card${remaining === 1 ? '' : 's'} in this session · ${completed} completed`}
             eyebrow="Daily review"
             title="One card at a time."

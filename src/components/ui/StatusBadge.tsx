@@ -6,7 +6,7 @@ interface StatusBadgeProps {
 }
 
 const tones = {
-  neutral: 'bg-ink/5 text-ink/65',
+  neutral: 'bg-ink/5 text-ink-muted',
   success: 'bg-medical-sage text-clinical-navy',
   warning: 'bg-[#f4ead5] text-[#78561e]',
   danger: 'bg-red-50 text-red-800',

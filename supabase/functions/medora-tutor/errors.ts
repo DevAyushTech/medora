@@ -36,6 +36,10 @@ export const failures = {
   ],
   CANCELLED: [499, 'Tutor request cancelled. Provider usage may still be charged.'],
   PROVIDER_BUSY: [503, 'The configured provider is busy. Try again later.'],
+  PROVIDER_AUTH: [
+    503,
+    'The configured provider could not authenticate. Check the server configuration.',
+  ],
   PROVIDER_UNAVAILABLE: [
     502,
     'The configured provider could not answer. Try again later.',
