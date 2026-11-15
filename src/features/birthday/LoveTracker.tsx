@@ -90,10 +90,12 @@ export function LoveTracker() {
       setHearts(heartResult.count ?? 0)
       setCountdowns(countdownResult.data ?? [])
       channel = supabase!.channel('couple-space-live')
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'couple_hearts', filter: `space_id=eq.${currentSpaceId}` }, () => {
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'couple_hearts', filter: `space_id=eq.${currentSpaceId}` }, (payload) => {
           setHearts((count) => count + 1)
-          setIncomingHearts((count) => count + 1)
-          if (document.visibilityState === 'visible') setHeartNotice(payload.new.sender_id === user.id ? 'Your heart reached your shared space.' : 'A heart just arrived from your favourite person.')
+          if (payload.new.sender_id !== user.id) {
+            setIncomingHearts((count) => count + 1)
+            if (document.visibilityState === 'visible') setHeartNotice('A heart just arrived from your favourite person.')
+          }
         })
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'couple_memories', filter: `space_id=eq.${currentSpaceId}` }, (payload) => {
           const row = payload.new as { id: string; title: string; body: string; occurred_on: string }
@@ -124,11 +126,12 @@ export function LoveTracker() {
   async function sendHeart() {
     if (!supabase || !spaceId || !user?.id || heartPending) return
     setHeartSent(false)
+    setHeartNotice('')
     setHeartPending(true)
     setError('')
     const { error: insertError } = await supabase.from('couple_hearts').insert({ space_id: spaceId, sender_id: user?.id, kind: 'heart' })
     if (insertError) setError('Your heart could not be sent. Please try again.')
-    else { setHeartSent(true); setHeartNotice('Your heart has been sent.') }
+    else setHeartSent(true)
     setHeartPending(false)
   }
 
