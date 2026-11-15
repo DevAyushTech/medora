@@ -28,13 +28,19 @@ test('couple space RLS shares only between its two provisioned members', async (
     assert.equal((await db.query('select * from public.couple_space_members')).rows.length, 1)
     await db.query(`
       insert into public.couple_memories(id, space_id, author_id, title, body, occurred_on)
-      values ('${MEMORY}', '${SPACE}', '${AYUSH}', 'First trip', 'A shared note', '2030-01-01');
+      values ('${MEMORY}', '${SPACE}', '${AYUSH}', 'First trip', 'A shared note', '2030-01-01')
+    `)
+    await db.query(`
       insert into public.couple_hearts(id, space_id, sender_id)
-      values ('${HEART}', '${SPACE}', '${AYUSH}');
+      values ('${HEART}', '${SPACE}', '${AYUSH}')
+    `)
+    await db.query(`
       insert into public.couple_countdowns(id, space_id, created_by, title, target_at, timezone)
-      values ('${COUNTDOWN}', '${SPACE}', '${AYUSH}', 'Next visit', '2030-02-01T12:00:00Z', 'Asia/Kolkata');
+      values ('${COUNTDOWN}', '${SPACE}', '${AYUSH}', 'Next visit', '2030-02-01T12:00:00Z', 'Asia/Kolkata')
+    `)
+    await db.query(`
       insert into storage.objects(id, bucket_id, owner_id, name)
-      values ('${PHOTO}', 'couple-memory-photos', '${AYUSH}', '${PHOTO_PATH}');
+      values ('${PHOTO}', 'couple-memory-photos', '${AYUSH}', '${PHOTO_PATH}')
     `)
 
     await db.exec(`reset role; set role authenticated; set request.jwt.claim.sub='${POOJA}';`)
