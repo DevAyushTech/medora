@@ -25,7 +25,10 @@ test('couple space RLS shares only between its two provisioned members', async (
 
     await db.exec(`set role authenticated; set request.jwt.claim.sub='${AYUSH}';`)
     assert.equal((await db.query('select * from public.couple_spaces')).rows.length, 1)
-    assert.equal((await db.query('select * from public.couple_space_members')).rows.length, 1)
+    assert.equal(
+      (await db.query('select * from public.couple_space_members')).rows.length,
+      1,
+    )
     await db.query(`
       insert into public.couple_memories(id, space_id, author_id, title, body, occurred_on)
       values ('${MEMORY}', '${SPACE}', '${AYUSH}', 'First trip', 'A shared note', '2030-01-01')
@@ -43,31 +46,62 @@ test('couple space RLS shares only between its two provisioned members', async (
       values ('${PHOTO}', 'couple-memory-photos', '${AYUSH}', '${PHOTO_PATH}')
     `)
 
-    await db.exec(`reset role; set role authenticated; set request.jwt.claim.sub='${POOJA}';`)
+    await db.exec(
+      `reset role; set role authenticated; set request.jwt.claim.sub='${POOJA}';`,
+    )
     assert.equal((await db.query('select * from public.couple_spaces')).rows.length, 1)
-    assert.equal((await db.query('select * from public.couple_memories')).rows.length, 1)
+    assert.equal(
+      (await db.query('select * from public.couple_memories')).rows.length,
+      1,
+    )
     assert.equal((await db.query('select * from public.couple_hearts')).rows.length, 1)
-    assert.equal((await db.query('select * from public.couple_countdowns')).rows.length, 1)
+    assert.equal(
+      (await db.query('select * from public.couple_countdowns')).rows.length,
+      1,
+    )
     assert.equal((await db.query('select * from storage.objects')).rows.length, 1)
     await db.query(`
       insert into public.couple_memories(space_id, author_id, title, occurred_on)
       values ('${SPACE}', '${POOJA}', 'A second memory', '2030-01-02');
     `)
 
-    await db.exec(`reset role; set role authenticated; set request.jwt.claim.sub='${STRANGER}';`)
-    for (const table of ['couple_spaces', 'couple_space_members', 'couple_memories', 'couple_hearts', 'couple_countdowns', 'storage.objects']) {
-      assert.equal((await db.query(`select * from ${table === 'storage.objects' ? table : `public.${table}`}`)).rows.length, 0, table)
+    await db.exec(
+      `reset role; set role authenticated; set request.jwt.claim.sub='${STRANGER}';`,
+    )
+    for (const table of [
+      'couple_spaces',
+      'couple_space_members',
+      'couple_memories',
+      'couple_hearts',
+      'couple_countdowns',
+      'storage.objects',
+    ]) {
+      assert.equal(
+        (
+          await db.query(
+            `select * from ${table === 'storage.objects' ? table : `public.${table}`}`,
+          )
+        ).rows.length,
+        0,
+        table,
+      )
     }
     await assert.rejects(
-      db.query(`insert into public.couple_memories(space_id, author_id, title, occurred_on) values ('${SPACE}', '${STRANGER}', 'Intrusion', '2030-01-03')`),
+      db.query(
+        `insert into public.couple_memories(space_id, author_id, title, occurred_on) values ('${SPACE}', '${STRANGER}', 'Intrusion', '2030-01-03')`,
+      ),
       /row-level security/,
     )
     await assert.rejects(
-      db.query(`insert into public.couple_hearts(space_id, sender_id) values ('${SPACE}', '${STRANGER}')`),
+      db.query(
+        `insert into public.couple_hearts(space_id, sender_id) values ('${SPACE}', '${STRANGER}')`,
+      ),
       /row-level security/,
     )
     await assert.rejects(
-      db.query(`insert into storage.objects(bucket_id, owner_id, name) values ('couple-memory-photos', '${STRANGER}', '${PHOTO_PATH.replace(SPACE, STRANGER)}')`),
+      db.query(
+        `insert into storage.objects(bucket_id, owner_id, name) values ('couple-memory-photos', '${STRANGER}', '${PHOTO_PATH.replace(SPACE, STRANGER)}')`,
+      ),
       /row-level security/,
     )
   } finally {

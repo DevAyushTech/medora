@@ -38,7 +38,6 @@ export function formatRevealDate(revealAt: string, timezone: string) {
   }).format(new Date(revealAt))
 }
 
-
 /** Convert a datetime-local value interpreted in an explicit IANA timezone to UTC. */
 export function zonedDateTimeToIso(value: string, timezone: string): string | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value)
@@ -81,7 +80,9 @@ export function zonedDateTimeToIso(value: string, timezone: string): string | nu
     }
 
     const finalParts = formatter.formatToParts(new Date(instant))
-    const finalValues = Object.fromEntries(finalParts.map((part) => [part.type, part.value]))
+    const finalValues = Object.fromEntries(
+      finalParts.map((part) => [part.type, part.value]),
+    )
     const actual = [
       Number(finalValues.year),
       Number(finalValues.month),

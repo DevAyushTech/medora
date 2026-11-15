@@ -87,7 +87,6 @@
   }
 }
 
-
 /* Private Birthday Space: softly shaded rotating globe. */
 .medora-earth-scene {
   position: relative;
@@ -172,10 +171,16 @@
 }
 
 @keyframes medora-earth-spin {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .medora-earth-map-track { animation: none; }
+  .medora-earth-map-track {
+    animation: none;
+  }
 }

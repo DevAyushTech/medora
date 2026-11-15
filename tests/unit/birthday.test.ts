@@ -65,11 +65,14 @@ describe('birthday countdown', () => {
   })
 })
 
-
 describe('couple countdown timezone conversion', () => {
   it('converts Kolkata and Moscow wall-clock values to canonical UTC instants', () => {
-    expect(zonedDateTimeToIso('2030-01-01T12:00', 'Asia/Kolkata')).toBe('2030-01-01T06:30:00.000Z')
-    expect(zonedDateTimeToIso('2030-01-01T09:00', 'Europe/Moscow')).toBe('2030-01-01T06:00:00.000Z')
+    expect(zonedDateTimeToIso('2030-01-01T12:00', 'Asia/Kolkata')).toBe(
+      '2030-01-01T06:30:00.000Z',
+    )
+    expect(zonedDateTimeToIso('2030-01-01T09:00', 'Europe/Moscow')).toBe(
+      '2030-01-01T06:00:00.000Z',
+    )
   })
 
   it('rejects malformed dates and unknown timezone identifiers', () => {

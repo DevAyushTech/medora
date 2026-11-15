@@ -45,7 +45,11 @@ const tables = {
   couple_space_members: { owner: 'user_id' },
   couple_memories: { owner: 'author_id', shared: true },
   couple_hearts: { owner: 'sender_id', shared: true },
-  couple_countdowns: { owner: 'created_by', patch: "title='Updated countdown'", shared: true },
+  couple_countdowns: {
+    owner: 'created_by',
+    patch: "title='Updated countdown'",
+    shared: true,
+  },
 }
 
 // Only client-supported inserts. Derived histories/settings are tested as denied.
@@ -150,7 +154,9 @@ test('every private table: RLS, grants, A/B/anonymous isolation and immutable ow
           (await db.query(`select ${owner} from public.${table} where ${where}`)).rows
             .length,
           spec.shared ? 1 : 0,
-          spec.shared ? `${table}: B can read shared couple data` : `${table}: B cannot read A`,
+          spec.shared
+            ? `${table}: B can read shared couple data`
+            : `${table}: B cannot read A`,
         )
       }
       if (spec.patch) {
