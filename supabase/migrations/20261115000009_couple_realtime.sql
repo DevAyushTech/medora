@@ -6,6 +6,7 @@ alter table public.couple_countdowns replica identity full;
 
 do $$
 begin
+  if exists (select 1 from pg_catalog.pg_publication where pubname = 'supabase_realtime') then
   if not exists (
     select 1 from pg_publication_tables
     where pubname = 'supabase_realtime'
@@ -27,5 +28,6 @@ begin
   ) then
     alter publication supabase_realtime add table public.couple_countdowns;
   end if;
+  end if;
 end;
-$$;
+$;
