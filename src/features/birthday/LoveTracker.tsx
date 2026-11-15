@@ -72,6 +72,7 @@ export function LoveTracker() {
     let channel: ReturnType<typeof supabase.channel> | null = null
     const load = async () => {
       setMembershipLoading(true)
+      try {
       const membership = await supabase!.from('couple_space_members').select('space_id').eq('user_id', user.id).maybeSingle()
       if (!active) return
       if (membership.error || !membership.data) {
@@ -123,6 +124,12 @@ export function LoveTracker() {
           setCountdowns((current) => current.some((item) => item.id === row.id) ? current : [...current, row].sort((a, b) => a.target_at.localeCompare(b.target_at)))
         })
         .subscribe()
+      } catch {
+        if (active) {
+          setMembershipLoading(false)
+          setError('Could not connect to the shared space. Check your connection and try again.')
+        }
+      }
     }
     void load()
     return () => { active = false; if (channel) void supabase?.removeChannel(channel) }
@@ -136,11 +143,35 @@ export function LoveTracker() {
     event.preventDefault()
     if (!supabase || !spaceId || !user?.id || !countdownTitle.trim() || !countdownAt) return
     const targetIso = zonedDateTimeToIso(countdownAt, countdownZone)
-    if (!targetIso || Date.parse(targetIso) <= Date.now()) { setError('Choose a valid future date and time in the selected timezone.'); return }
-    const { data, error: insertError } = await supabase.from('couple_countdowns').insert({ space_id: spaceId, created_by: user.id, title: countdownTitle.trim(), target_at: targetIso, timezone: countdownZone }).select('id,title,target_at,timezone').single()
-    if (insertError || !data) { setError('Countdown could not be saved.'); return }
-    setCountdowns((current) => [...current, data].sort((a,b) => a.target_at.localeCompare(b.target_at)))
-    setCountdownTitle(''); setCountdownAt('')
+    if (!targetIso || Date.parse(targetIso) <= Date.now()) {
+      setError('Choose a valid future date and time in the selected timezone.')
+      return
+    }
+    setError('')
+    try {
+      const { data, error: insertError } = await supabase
+        .from('couple_countdowns')
+        .insert({
+          space_id: spaceId,
+          created_by: user.id,
+          title: countdownTitle.trim(),
+          target_at: targetIso,
+          timezone: countdownZone,
+        })
+        .select('id,title,target_at,timezone')
+        .single()
+      if (insertError || !data) {
+        setError('Countdown could not be saved.')
+        return
+      }
+      setCountdowns((current) =>
+        [...current, data].sort((a, b) => a.target_at.localeCompare(b.target_at)),
+      )
+      setCountdownTitle('')
+      setCountdownAt('')
+    } catch {
+      setError('Countdown could not be saved. Check your connection and try again.')
+    }
   }
   const countdownLabel = (target: string) => {
     const value = countdown(target, now)
@@ -153,10 +184,22 @@ export function LoveTracker() {
     setHeartNotice('')
     setHeartPending(true)
     setError('')
-    const { error: insertError } = await supabase.from('couple_hearts').insert({ space_id: spaceId, sender_id: user?.id, kind: 'heart' })
-    if (insertError) setError('Your heart could not be sent. Please try again.')
-    else { setHeartSent(true); setHeartNotice('Your heart has been sent.'); setHearts((count) => count + 1) }
-    setHeartPending(false)
+    try {
+      const { error: insertError } = await supabase
+        .from('couple_hearts')
+        .insert({ space_id: spaceId, sender_id: user.id, kind: 'heart' })
+      if (insertError) {
+        setError('Your heart could not be sent. Please try again.')
+      } else {
+        setHeartSent(true)
+        setHeartNotice('Your heart has been sent.')
+        setHearts((count) => count + 1)
+      }
+    } catch {
+      setError('Your heart could not be sent. Check your connection and try again.')
+    } finally {
+      setHeartPending(false)
+    }
   }
 
   async function addMemory(event: FormEvent<HTMLFormElement>) {
@@ -164,33 +207,76 @@ export function LoveTracker() {
     if (!supabase || !spaceId || !user?.id || !memoryTitle.trim()) return
     setError('')
     let imagePath: string | null = null
-    if (selectedPhoto) {
-      const extensions: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
-      const extension = extensions[selectedPhoto.type]
-      if (!extension) { setError('Choose a JPG, PNG or WebP image.'); return }
-      if (selectedPhoto.size > 10 * 1024 * 1024) { setError('Shared photos must be 10 MB or smaller.'); return }
-      imagePath = `${spaceId}/${crypto.randomUUID()}.${extension}`
-      const { error: uploadError } = await supabase.storage.from('couple-memory-photos').upload(imagePath, selectedPhoto, {
-        contentType: selectedPhoto.type, cacheControl: '3600', upsert: false,
-      })
-      if (uploadError) { setError('Photo upload failed. Check your connection and try again.'); return }
+    try {
+      if (selectedPhoto) {
+        const extensions: Record<string, string> = {
+          'image/jpeg': 'jpg',
+          'image/png': 'png',
+          'image/webp': 'webp',
+        }
+        const extension = extensions[selectedPhoto.type]
+        if (!extension) {
+          setError('Choose a JPG, PNG or WebP image.')
+          return
+        }
+        if (selectedPhoto.size > 10 * 1024 * 1024) {
+          setError('Shared photos must be 10 MB or smaller.')
+          return
+        }
+        imagePath = `${spaceId}/${crypto.randomUUID()}.${extension}`
+        const { error: uploadError } = await supabase.storage
+          .from('couple-memory-photos')
+          .upload(imagePath, selectedPhoto, {
+            contentType: selectedPhoto.type,
+            cacheControl: '3600',
+            upsert: false,
+          })
+        if (uploadError) {
+          setError('Photo upload failed. Check your connection and try again.')
+          return
+        }
+      }
+      const { data, error: insertError } = await supabase
+        .from('couple_memories')
+        .insert({
+          space_id: spaceId,
+          author_id: user.id,
+          title: memoryTitle.trim(),
+          body: memoryBody.trim(),
+          occurred_on: memoryDate,
+          image_path: imagePath,
+        })
+        .select('id,title,body,occurred_on,image_path')
+        .single()
+      if (insertError || !data) {
+        if (imagePath) await supabase.storage.from('couple-memory-photos').remove([imagePath])
+        setError('Memory could not be saved. Check the shared-space migration.')
+        return
+      }
+      setMemories((current) =>
+        [data, ...current].sort((a, b) => b.occurred_on.localeCompare(a.occurred_on)),
+      )
+      if (imagePath) {
+        const { data: signed } = await supabase.storage
+          .from('couple-memory-photos')
+          .createSignedUrl(imagePath, 3600)
+        if (signed?.signedUrl) {
+          setImageUrls((current) => ({ ...current, [data.id]: signed.signedUrl }))
+        }
+      }
+      setMemoryTitle('')
+      setMemoryBody('')
+      setSelectedPhoto(null)
+    } catch {
+      if (imagePath) {
+        try {
+          await supabase.storage.from('couple-memory-photos').remove([imagePath])
+        } catch {
+          // The memory insert error is reported below; an orphan can be cleaned up by an owner.
+        }
+      }
+      setError('Memory could not be saved. Check your connection and try again.')
     }
-    const { data, error: insertError } = await supabase.from('couple_memories').insert({
-      space_id: spaceId, author_id: user.id,
-      title: memoryTitle.trim(), body: memoryBody.trim(), occurred_on: memoryDate,
-      image_path: imagePath,
-    }).select('id,title,body,occurred_on,image_path').single()
-    if (insertError || !data) {
-      if (imagePath) await supabase.storage.from('couple-memory-photos').remove([imagePath])
-      setError('Memory could not be saved. Check the shared-space migration.')
-      return
-    }
-    setMemories((current) => [data, ...current].sort((a, b) => b.occurred_on.localeCompare(a.occurred_on)))
-    if (imagePath) {
-      const { data: signed } = await supabase.storage.from('couple-memory-photos').createSignedUrl(imagePath, 3600)
-      if (signed?.signedUrl) setImageUrls((current) => ({ ...current, [data.id]: signed.signedUrl }))
-    }
-    setMemoryTitle(''); setMemoryBody(''); setSelectedPhoto(null)
   }
 
   const clockCard = (label: string, city: typeof INDIA) => (
