@@ -75,7 +75,12 @@ export function LoveTracker() {
       try {
       const membership = await supabase!.from('couple_space_members').select('space_id').eq('user_id', user.id).maybeSingle()
       if (!active) return
-      if (membership.error || !membership.data) {
+      if (membership.error) {
+        setMembershipLoading(false)
+        setError('The shared-space database is not ready yet. Apply the couple-space migrations, then retry.')
+        return
+      }
+      if (!membership.data) {
         setMembershipLoading(false)
         setError('This account has not been added to the private Pooja × Ayush space yet. Complete the trusted setup step to activate sharing.')
         return
