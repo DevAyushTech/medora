@@ -4,6 +4,7 @@ import {
   Clock3,
   Globe2,
   Heart,
+  ImagePlus,
   MapPin,
   Send,
   Sparkles,
@@ -12,6 +13,7 @@ import { Button } from '../../components/ui/Button'
 import { Card, CardContent, CardHeader } from '../../components/ui/Card'
 import { ErrorMessage } from '../../components/ui/ErrorMessage'
 import { Input } from '../../components/ui/Input'
+import { CoupleGlobe } from './CoupleGlobe'
 import { supabase } from '../../lib/supabase/client'
 import { useAuth } from '../auth/context'
 
@@ -49,6 +51,8 @@ export function LoveTracker() {
   const [memoryTitle, setMemoryTitle] = useState('')
   const [memoryBody, setMemoryBody] = useState('')
   const [memoryDate, setMemoryDate] = useState(new Date().toISOString().slice(0, 10))
+  const [selectedPhoto, setSelectedPhoto] = useState<File | null>(null)
+  const [imageUrls, setImageUrls] = useState<Record<string, string>>({})
   const [countdowns, setCountdowns] = useState<Array<{ id: string; title: string; target_at: string; timezone: string }>>([])
   const [countdownTitle, setCountdownTitle] = useState('')
   const [countdownAt, setCountdownAt] = useState('')
@@ -62,7 +66,11 @@ export function LoveTracker() {
   }, [])
 
   useEffect(() => {
-    if (!supabase || !user?.id) return
+    if (!supabase || !user?.id) {
+      setMembershipLoading(false)
+      setError('Sign in to connect your private couple space.')
+      return
+    }
     let active = true
     let channel: ReturnType<typeof supabase.channel> | null = null
     const load = async () => {
@@ -77,7 +85,7 @@ export function LoveTracker() {
       const currentSpaceId = membership.data.space_id
       setSpaceId(currentSpaceId)
       const [memoryResult, heartResult] = await Promise.all([
-        supabase!.from('couple_memories').select('id,title,body,occurred_on').eq('space_id', currentSpaceId).order('occurred_on', { ascending: false }).limit(30),
+        supabase!.from('couple_memories').select('id,title,body,occurred_on,image_path').eq('space_id', currentSpaceId).order('occurred_on', { ascending: false }).limit(30),
         supabase!.from('couple_hearts').select('id', { count: 'exact', head: true }).eq('space_id', currentSpaceId),
       ])
       const countdownResult = await supabase!.from('couple_countdowns').select('id,title,target_at,timezone').eq('space_id', currentSpaceId).order('target_at', { ascending: true })
@@ -90,6 +98,12 @@ export function LoveTracker() {
       setMembershipLoading(false)
       setError('')
       setMemories(memoryResult.data ?? [])
+      const signedImages = await Promise.all((memoryResult.data ?? []).filter((item) => item.image_path).map(async (item) => {
+        const { data } = await supabase!.storage.from('couple-memory-photos').createSignedUrl(item.image_path!, 3600)
+        return data?.signedUrl ? [item.id, data.signedUrl] as const : null
+      }))
+      if (!active) return
+      setImageUrls(Object.fromEntries(signedImages.filter((item): item is readonly [string, string] => item !== null)))
       setHearts(heartResult.count ?? 0)
       setCountdowns(countdownResult.data ?? [])
       channel = supabase!.channel('couple-space-live')
@@ -101,8 +115,15 @@ export function LoveTracker() {
           }
         })
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'couple_memories', filter: `space_id=eq.${currentSpaceId}` }, (payload) => {
-          const row = payload.new as { id: string; title: string; body: string; occurred_on: string }
+          const row = payload.new as { id: string; title: string; body: string; occurred_on: string; image_path: string | null }
+          if (row.image_path) void supabase!.storage.from('couple-memory-photos').createSignedUrl(row.image_path, 3600).then(({ data }) => {
+            if (data?.signedUrl) setImageUrls((current) => ({ ...current, [row.id]: data.signedUrl }))
+          })
           setMemories((current) => current.some((item) => item.id === row.id) ? current : [row, ...current].sort((a, b) => b.occurred_on.localeCompare(a.occurred_on)))
+        })
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'couple_countdowns', filter: `space_id=eq.${currentSpaceId}` }, (payload) => {
+          const row = payload.new as { id: string; title: string; target_at: string; timezone: string }
+          setCountdowns((current) => current.some((item) => item.id === row.id) ? current : [...current, row].sort((a, b) => a.target_at.localeCompare(b.target_at)))
         })
         .subscribe()
     }
@@ -134,22 +155,42 @@ export function LoveTracker() {
     setError('')
     const { error: insertError } = await supabase.from('couple_hearts').insert({ space_id: spaceId, sender_id: user?.id, kind: 'heart' })
     if (insertError) setError('Your heart could not be sent. Please try again.')
-    else setHeartSent(true)
+    else { setHeartSent(true); setHeartNotice('Your heart has been sent.'); setHearts((count) => count + 1) }
     setHeartPending(false)
   }
 
-  async function addMemory(event: React.FormEvent<HTMLFormElement>) {
+  async function addMemory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!supabase || !spaceId || !user?.id || !memoryTitle.trim()) return
     setError('')
-    if (!spaceId || !user?.id) { setError('The shared space is not provisioned yet.'); return }
+    let imagePath: string | null = null
+    if (selectedPhoto) {
+      const extensions: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
+      const extension = extensions[selectedPhoto.type]
+      if (!extension) { setError('Choose a JPG, PNG or WebP image.'); return }
+      if (selectedPhoto.size > 10 * 1024 * 1024) { setError('Shared photos must be 10 MB or smaller.'); return }
+      imagePath = `${spaceId}/${crypto.randomUUID()}.${extension}`
+      const { error: uploadError } = await supabase.storage.from('couple-memory-photos').upload(imagePath, selectedPhoto, {
+        contentType: selectedPhoto.type, cacheControl: '3600', upsert: false,
+      })
+      if (uploadError) { setError('Photo upload failed. Check your connection and try again.'); return }
+    }
     const { data, error: insertError } = await supabase.from('couple_memories').insert({
       space_id: spaceId, author_id: user.id,
       title: memoryTitle.trim(), body: memoryBody.trim(), occurred_on: memoryDate,
-    }).select('id,title,body,occurred_on').single()
-    if (insertError || !data) { setError('Memory could not be saved. Check the shared-space migration.'); return }
+      image_path: imagePath,
+    }).select('id,title,body,occurred_on,image_path').single()
+    if (insertError || !data) {
+      if (imagePath) await supabase.storage.from('couple-memory-photos').remove([imagePath])
+      setError('Memory could not be saved. Check the shared-space migration.')
+      return
+    }
     setMemories((current) => [data, ...current].sort((a, b) => b.occurred_on.localeCompare(a.occurred_on)))
-    setMemoryTitle(''); setMemoryBody('')
+    if (imagePath) {
+      const { data: signed } = await supabase.storage.from('couple-memory-photos').createSignedUrl(imagePath, 3600)
+      if (signed?.signedUrl) setImageUrls((current) => ({ ...current, [data.id]: signed.signedUrl }))
+    }
+    setMemoryTitle(''); setMemoryBody(''); setSelectedPhoto(null)
   }
 
   const clockCard = (label: string, city: typeof INDIA) => (
@@ -179,21 +220,7 @@ export function LoveTracker() {
           <p className="text-sm text-ink-muted">A connection between Kolkata and Moscow.</p>
         </CardHeader>
         <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
-          <div className="relative overflow-hidden rounded-2xl border border-muted-teal/15 bg-gradient-to-br from-[#e8f2ef] via-[#f5f3ed] to-[#d7e9e3] p-5 sm:p-8">
-            <div className="pointer-events-none absolute -right-12 -top-16 size-56 rounded-full bg-white/50 blur-3xl" />
-            <svg viewBox="0 0 720 300" role="img" aria-label="Stylised map connection between Kolkata, India and Moscow, Russia" className="relative mx-auto w-full max-w-3xl">
-              <defs><linearGradient id="loveArc" x1="0" x2="1"><stop stopColor="#4e817d"/><stop offset="1" stopColor="#102c3a"/></linearGradient></defs>
-              <path d="M0 155 C80 90 145 100 210 132 S340 200 410 135 S570 60 720 110" fill="none" stroke="#b9d5cc" strokeWidth="2" strokeDasharray="5 9"/>
-              <path d="M188 150 Q360 -10 552 94" fill="none" stroke="url(#loveArc)" strokeWidth="3" strokeDasharray="7 8" strokeLinecap="round"/>
-              <circle cx="188" cy="150" r="10" fill="#4e817d"/><circle cx="188" cy="150" r="20" fill="#4e817d" opacity=".15"/>
-              <circle cx="552" cy="94" r="10" fill="#102c3a"/><circle cx="552" cy="94" r="20" fill="#102c3a" opacity=".12"/>
-              <text x="188" y="190" textAnchor="middle" fill="#102c3a" fontSize="17" fontWeight="600">Kolkata</text>
-              <text x="552" y="134" textAnchor="middle" fill="#102c3a" fontSize="17" fontWeight="600">Moscow</text>
-              <text x="370" y="70" textAnchor="middle" fill="#4e817d" fontSize="20">♡</text>
-              <text x="360" y="264" textAnchor="middle" fill="#52636a" fontSize="15">{distance.toLocaleString('en-IN')} km apart · still connected</text>
-            </svg>
-            <p className="relative text-center text-xs text-ink-muted">Illustrative connection map · city coordinates are used for distance.</p>
-          </div>
+          <CoupleGlobe distanceKm={distance} />
         </CardContent>
       </Card>
 
@@ -237,10 +264,18 @@ export function LoveTracker() {
             <Input label="Memory title" required value={memoryTitle} onChange={(event) => setMemoryTitle(event.target.value)} placeholder="The day we first…"/>
             <Input label="Date" type="date" required value={memoryDate} onChange={(event) => setMemoryDate(event.target.value)}/>
             <div className="sm:col-span-2"><Input label="A little note" value={memoryBody} onChange={(event) => setMemoryBody(event.target.value)} placeholder="What made this moment special?"/></div>
+            <label className="sm:col-span-2 flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-muted-teal/40 bg-soft-teal/50 p-4 text-sm text-clinical-navy">
+              <ImagePlus className="size-5 text-muted-teal"/>
+              <span className="min-w-0 flex-1">{selectedPhoto ? selectedPhoto.name : 'Attach a shared photo (JPG, PNG or WebP · up to 10 MB)'}</span>
+              <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setSelectedPhoto(event.target.files?.[0] ?? null)}/>
+            </label>
             <div><Button type="submit"><Send className="size-4"/> Save memory</Button></div>
           </form>
           <div className="mt-5 space-y-3">
-            {memories.length ? memories.map((memory) => <article key={memory.id} className="rounded-xl border border-border bg-white/70 p-4"><p className="font-semibold text-clinical-navy">{memory.title}</p><p className="mt-1 text-xs text-ink-muted">{memory.occurred_on}</p>{memory.body && <p className="mt-2 whitespace-pre-wrap text-sm text-ink/75">{memory.body}</p>}</article>) : <p className="rounded-xl bg-surface-subtle p-4 text-sm text-ink-muted">Your first shared memory is waiting to be added.</p>}
+            {memories.length ? memories.map((memory) => <article key={memory.id} className="overflow-hidden rounded-xl border border-border bg-white/70">
+              {imageUrls[memory.id] && <img src={imageUrls[memory.id]} alt={`Shared memory: ${memory.title}`} loading="lazy" className="max-h-72 w-full object-cover"/>}
+              <div className="p-4"><p className="font-semibold text-clinical-navy">{memory.title}</p><p className="mt-1 text-xs text-ink-muted">{memory.occurred_on}</p>{memory.body && <p className="mt-2 whitespace-pre-wrap text-sm text-ink/75">{memory.body}</p>}</div>
+            </article>) : <p className="rounded-xl bg-surface-subtle p-4 text-sm text-ink-muted">Your first shared memory is waiting to be added.</p>}
           </div>
         </CardContent>
       </Card>
