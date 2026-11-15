@@ -42,6 +42,7 @@ export function LoveTracker() {
   const [heartPending, setHeartPending] = useState(false)
   const [heartSent, setHeartSent] = useState(false)
   const [heartNotice, setHeartNotice] = useState('')
+  const [incomingHearts, setIncomingHearts] = useState(0)
   const [error, setError] = useState('')
   const [memories, setMemories] = useState<Array<{ id: string; title: string; body: string; occurred_on: string }>>([])
   const [memoryTitle, setMemoryTitle] = useState('')
@@ -91,7 +92,9 @@ export function LoveTracker() {
       channel = supabase!.channel('couple-space-live')
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'couple_hearts', filter: `space_id=eq.${currentSpaceId}` }, () => {
           setHearts((count) => count + 1)
-          if (document.visibilityState === 'visible') setHeartNotice('Pooja or Ayush just sent a heart.')
+          setIncomingHearts((count) => count + 1)
+          setIncomingHearts((count) => count + 1)
+          if (document.visibilityState === 'visible') setHeartNotice('A heart just arrived from your favourite person.')
         })
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'couple_memories', filter: `space_id=eq.${currentSpaceId}` }, (payload) => {
           const row = payload.new as { id: string; title: string; body: string; occurred_on: string }
@@ -197,6 +200,7 @@ export function LoveTracker() {
           <CardContent>
             <Button disabled={heartPending} onClick={() => void sendHeart()}><Heart className="size-4"/> {heartPending ? 'Sending…' : 'Send Pooja a heart'}</Button>
             {(heartSent || heartNotice) && <p className="mt-3 text-sm text-muted-teal" role="status">{heartNotice || 'Your heart has been sent.'}</p>}
+            {incomingHearts > 0 && <p className="mt-2 text-xs text-ink-muted">{incomingHearts} new heart{incomingHearts === 1 ? '' : 's'} received while you were here.</p>}
             {hearts > 0 && <p className="mt-2 text-xs text-ink-muted">{hearts.toLocaleString()} hearts shared in this space</p>}
           </CardContent>
         </Card>
