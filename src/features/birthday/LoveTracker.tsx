@@ -38,6 +38,7 @@ export function LoveTracker() {
   const { user } = useAuth()
   const [spaceId, setSpaceId] = useState<string | null>(null)
   const [membershipLoading, setMembershipLoading] = useState(true)
+  const [loadRevision, setLoadRevision] = useState(0)
   const [now, setNow] = useState(() => new Date())
   const [heartPending, setHeartPending] = useState(false)
   const [heartSent, setHeartSent] = useState(false)
@@ -65,6 +66,7 @@ export function LoveTracker() {
     let active = true
     let channel: ReturnType<typeof supabase.channel> | null = null
     const load = async () => {
+      setMembershipLoading(true)
       const membership = await supabase!.from('couple_space_members').select('space_id').eq('user_id', user.id).maybeSingle()
       if (!active) return
       if (membership.error || !membership.data) {
@@ -81,6 +83,7 @@ export function LoveTracker() {
       const countdownResult = await supabase!.from('couple_countdowns').select('id,title,target_at,timezone').eq('space_id', currentSpaceId).order('target_at', { ascending: true })
       if (!active) return
       if (memoryResult.error || heartResult.error || countdownResult.error) {
+        setMembershipLoading(false)
         setError('The shared space is not set up yet. Apply the included Supabase migration, then refresh.')
         return
       }
@@ -105,7 +108,7 @@ export function LoveTracker() {
     }
     void load()
     return () => { active = false; if (channel) void supabase?.removeChannel(channel) }
-  }, [user?.id])
+  }, [user?.id, loadRevision])
 
   const distance = useMemo(() => distanceKm(INDIA, RUSSIA), [])
   async function addCountdown(event: FormEvent<HTMLFormElement>) {
@@ -241,7 +244,8 @@ export function LoveTracker() {
           </div>
         </CardContent>
       </Card>
-      {error && <ErrorMessage>{error}</ErrorMessage>}
+      {membershipLoading && <p className="text-sm text-ink-muted" role="status">Connecting your shared space…</p>}
+      {error && <div className="space-y-2"><ErrorMessage>{error}</ErrorMessage><Button variant="secondary" onClick={() => { setError(''); setLoadRevision((value) => value + 1) }}>Retry connection</Button></div>}
       <p className="flex items-center gap-2 text-xs text-ink-muted"><Clock3 className="size-3.5"/> Clocks update locally every second. Shared events sync through your private MEDORA account.</p>
     </section>
   )
