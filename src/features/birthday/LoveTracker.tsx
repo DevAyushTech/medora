@@ -93,7 +93,7 @@ export function LoveTracker() {
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'couple_hearts', filter: `space_id=eq.${currentSpaceId}` }, () => {
           setHearts((count) => count + 1)
           setIncomingHearts((count) => count + 1)
-          if (document.visibilityState === 'visible') setHeartNotice('A heart just arrived from your favourite person.')
+          if (document.visibilityState === 'visible') setHeartNotice(payload.new.sender_id === user.id ? 'Your heart reached your shared space.' : 'A heart just arrived from your favourite person.')
         })
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'couple_memories', filter: `space_id=eq.${currentSpaceId}` }, (payload) => {
           const row = payload.new as { id: string; title: string; body: string; occurred_on: string }
