@@ -58,12 +58,12 @@ create index couple_hearts_space_created_idx on public.couple_hearts(space_id, c
 create index couple_countdowns_space_target_idx on public.couple_countdowns(space_id, target_at);
 
 create function medora_private.is_couple_member(target_space uuid)
-returns boolean language sql stable security invoker set search_path = '' as $
+returns boolean language sql stable security invoker set search_path = '' as $fn$
   select target_space is not null and exists (
     select 1 from public.couple_space_members member
     where member.space_id = target_space and member.user_id = (select auth.uid())
   );
-$$;
+$fn$;
 revoke all on function medora_private.is_couple_member(uuid) from public, anon;
 grant execute on function medora_private.is_couple_member(uuid) to authenticated;
 
