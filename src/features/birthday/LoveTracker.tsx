@@ -16,7 +16,7 @@ import { Input } from '../../components/ui/Input'
 import { CoupleGlobe } from './CoupleGlobe'
 import { zonedDateTimeToIso } from './countdown'
 import { supabase } from '../../lib/supabase/client'
-import { useAuth } from '../auth/context'
+import { useOptionalAuth } from '../auth/context'
 
 const INDIA = { name: 'Kolkata', zone: 'Asia/Kolkata', lat: 22.5726, lon: 88.3639 }
 const RUSSIA = { name: 'Moscow', zone: 'Europe/Moscow', lat: 55.7558, lon: 37.6173 }
@@ -38,7 +38,8 @@ function countdown(target: string, now: Date) {
 
 /** A shared couple space, distinct from the account-owner-only birthday gift. */
 export function LoveTracker() {
-  const { user } = useAuth()
+  const auth = useOptionalAuth()
+  const user = auth?.user
   const [spaceId, setSpaceId] = useState<string | null>(null)
   const [membershipLoading, setMembershipLoading] = useState(true)
   const [loadRevision, setLoadRevision] = useState(0)
@@ -201,6 +202,8 @@ export function LoveTracker() {
       </CardContent>
     </Card>
   )
+
+  if (!auth) return null
 
   return (
     <section className="mt-10 space-y-6" aria-labelledby="love-tracker-title" aria-busy={Boolean(supabase && user?.id && membershipLoading)}>
