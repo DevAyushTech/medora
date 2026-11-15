@@ -19,6 +19,9 @@ describe('private couple-space security contract', () => {
   })
 
   it('uses non-recursive, caller-scoped membership checks', () => {
+    expect(couple).toContain('security invoker')
+    expect(couple).not.toMatch(/create function medora_private\\.is_couple_member[\\s\\S]*?security definer/i)
+    expect(couple).toContain('create policy couple_members_self_read')
     expect(hardening).toContain('create policy couple_members_self_read')
     expect(hardening).toContain('using (user_id = (select auth.uid()))')
     expect(hardening).toContain('security invoker')
@@ -45,7 +48,7 @@ describe('private couple-space security contract', () => {
   it('requires owner-run provisioning for two existing, distinct accounts', () => {
     expect(provision).toContain('auth.users')
     expect(provision).toContain('ayush_user = pooja_user')
-    expect(provision).toContain('one or both accounts are already assigned')
+    expect(provision.toLowerCase()).toContain('one or both accounts are already assigned')
     expect(provision).toContain('values (new_space, ayush_user')
     expect(client).toContain("from('couple_space_members')")
     expect(client).toContain("from('couple-memory-photos')")
