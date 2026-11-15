@@ -37,6 +37,7 @@ function countdown(target: string, now: Date) {
 export function LoveTracker() {
   const { user } = useAuth()
   const [spaceId, setSpaceId] = useState<string | null>(null)
+  const [membershipLoading, setMembershipLoading] = useState(true)
   const [now, setNow] = useState(() => new Date())
   const [heartPending, setHeartPending] = useState(false)
   const [heartSent, setHeartSent] = useState(false)
@@ -66,6 +67,7 @@ export function LoveTracker() {
       const membership = await supabase!.from('couple_space_members').select('space_id').eq('user_id', user.id).maybeSingle()
       if (!active) return
       if (membership.error || !membership.data) {
+        setMembershipLoading(false)
         setError('This account has not been added to the private Pooja × Ayush space yet. Complete the trusted setup step to activate sharing.')
         return
       }
@@ -81,6 +83,8 @@ export function LoveTracker() {
         setError('The shared space is not set up yet. Apply the included Supabase migration, then refresh.')
         return
       }
+      setMembershipLoading(false)
+      setError('')
       setMemories(memoryResult.data ?? [])
       setHearts(heartResult.count ?? 0)
       setCountdowns(countdownResult.data ?? [])
@@ -151,7 +155,7 @@ export function LoveTracker() {
   )
 
   return (
-    <section className="mt-10 space-y-6" aria-labelledby="love-tracker-title">
+    <section className="mt-10 space-y-6" aria-labelledby="love-tracker-title" aria-busy={membershipLoading}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-teal">A shared little universe</p>
