@@ -56,17 +56,16 @@ export function zonedDateTimeToIso(value: string, timezone: string): string | nu
   const wallClockUtc = Date.UTC(year, month - 1, day, hour, minute)
   if (!Number.isFinite(wallClockUtc)) return null
 
-  const formatter = new Intl.DateTimeFormat('en-GB', {
-    timeZone: timezone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  })
-
   try {
+    const formatter = new Intl.DateTimeFormat('en-GB', {
+      timeZone: timezone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
     let instant = wallClockUtc
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const parts = formatter.formatToParts(new Date(instant))
