@@ -15,6 +15,7 @@ describe('private couple-space security contract', () => {
     }
     expect(couple).toContain('author_id = (select auth.uid())')
     expect(couple).toContain('sender_id = (select auth.uid())')
+    expect(couple).toContain('couple_space_members_user_unique_idx')
     expect(couple).toContain('created_by = (select auth.uid())')
   })
 
