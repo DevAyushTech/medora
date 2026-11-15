@@ -91,8 +91,8 @@ export function LoveTracker() {
       setCountdowns(countdownResult.data ?? [])
       channel = supabase!.channel('couple-space-live')
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'couple_hearts', filter: `space_id=eq.${currentSpaceId}` }, (payload) => {
-          setHearts((count) => count + 1)
           if (payload.new.sender_id !== user.id) {
+            setHearts((count) => count + 1)
             setIncomingHearts((count) => count + 1)
             if (document.visibilityState === 'visible') setHeartNotice('A heart just arrived from your favourite person.')
           }
