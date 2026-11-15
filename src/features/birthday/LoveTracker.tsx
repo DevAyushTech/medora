@@ -55,8 +55,9 @@ export function LoveTracker() {
   }, [])
 
   useEffect(() => {
-    if (!supabase) return
+    if (!supabase || !user?.id) return
     let active = true
+    let channel: ReturnType<typeof supabase.channel> | null = null
     const load = async () => {
       const membership = await supabase!.from('couple_space_members').select('space_id').eq('user_id', user?.id ?? '').maybeSingle()
       if (!active) return
@@ -77,9 +78,19 @@ export function LoveTracker() {
       }
       setMemories(memoryResult.data ?? [])
       setHearts(heartResult.count ?? 0)
+      channel = supabase!.channel('couple-space-live')
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'couple_hearts', filter: `space_id=eq.${currentSpaceId}` }, () => {
+          setHearts((count) => count + 1)
+          if (document.visibilityState === 'visible') setHeartSent(true)
+        })
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'couple_memories', filter: `space_id=eq.${currentSpaceId}` }, (payload) => {
+          const row = payload.new as { id: string; title: string; body: string; occurred_on: string }
+          setMemories((current) => current.some((item) => item.id === row.id) ? current : [row, ...current].sort((a, b) => b.occurred_on.localeCompare(a.occurred_on)))
+        })
+        .subscribe()
     }
     void load()
-    return () => { active = false }
+    return () => { active = false; if (channel) void supabase?.removeChannel(channel) }
   }, [user?.id])
 
   const distance = useMemo(() => distanceKm(INDIA, RUSSIA), [])
@@ -87,12 +98,13 @@ export function LoveTracker() {
   const meetingCountdown = meeting ? countdown(meeting, now) : null
 
   async function sendHeart() {
-    if (!supabase || heartPending) return
+    if (!supabase || !spaceId || heartPending) return
+    setHeartSent(false)
     setHeartPending(true); setHeartSent(false); setError('')
     if (!spaceId) { setHeartPending(false); setError('The shared space is not provisioned yet.'); return }
     const { error: insertError } = await supabase.from('couple_hearts').insert({ space_id: spaceId, sender_id: user?.id, kind: 'heart' })
     if (insertError) setError('Your heart could not be sent. Please try again.')
-    else setHeartSent(true)
+    else { setHearts((count) => count + 1); setHeartSent(true) }
     setHeartPending(false)
   }
 
