@@ -44,3 +44,5 @@ The browser subscribes only to INSERT events for the current couple-space UUID o
 - Test an unrelated authenticated user: reads and writes to couple tables and photo objects must be denied.
 - Verify signed photo URLs expire and are reissued after a reload.
 - Re-run the existing Birthday Space release and personal-gallery tests to confirm those owner-only paths remain unchanged.
+
+The two-member/stranger access regression is exercised by `tests/security/couple-space.mjs` and the expanded private-table inventory in `tests/security/table-isolation.mjs`; both run under `npm run test:db`.
