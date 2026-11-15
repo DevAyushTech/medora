@@ -2,6 +2,7 @@
 -- Run as Supabase project owner in SQL editor after migration 20261115000008.
 -- Replace both UUIDs with the intended, already-provisioned auth.users IDs.
 -- Do not commit a completed copy containing real account IDs.
+-- Execute the statements in the Supabase SQL Editor as the project owner, not via the browser client.
 
 begin;
 
