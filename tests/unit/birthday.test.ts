@@ -4,6 +4,7 @@ import {
   countdownLabel,
   formatRevealDate,
   getCountdownParts,
+  zonedDateTimeToIso,
 } from '../../src/features/birthday/countdown'
 import {
   birthdayMemoryInputSchema,
@@ -61,5 +62,19 @@ describe('birthday countdown', () => {
     expect(() =>
       memoryImageExtension({ type: 'image/png', size: 10 * 1024 * 1024 + 1 }),
     ).toThrow()
+  })
+})
+
+
+describe('couple countdown timezone conversion', () => {
+  it('converts Kolkata and Moscow wall-clock values to canonical UTC instants', () => {
+    expect(zonedDateTimeToIso('2030-01-01T12:00', 'Asia/Kolkata')).toBe('2030-01-01T06:30:00.000Z')
+    expect(zonedDateTimeToIso('2030-01-01T09:00', 'Europe/Moscow')).toBe('2030-01-01T06:00:00.000Z')
+  })
+
+  it('rejects malformed dates and unknown timezone identifiers', () => {
+    expect(zonedDateTimeToIso('2030-13-40T25:99', 'Asia/Kolkata')).toBeNull()
+    expect(zonedDateTimeToIso('2030-01-01T09:00', 'Mars/Olympus')).toBeNull()
+    expect(zonedDateTimeToIso('tomorrow', 'Asia/Kolkata')).toBeNull()
   })
 })
