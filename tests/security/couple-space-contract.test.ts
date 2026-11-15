@@ -20,7 +20,7 @@ describe('private couple-space security contract', () => {
 
   it('uses non-recursive, caller-scoped membership checks', () => {
     expect(couple).toContain('security invoker')
-    expect(couple).not.toMatch(/create function medora_private\\.is_couple_member[\\s\\S]*?security definer/i)
+    expect(couple).not.toContain('security definer')
     expect(couple).toContain('create policy couple_members_self_read')
     expect(hardening).toContain('create policy couple_members_self_read')
     expect(hardening).toContain('using (user_id = (select auth.uid()))')
