@@ -86,3 +86,101 @@
     animation-iteration-count: 1 !important;
   }
 }
+
+/* Private Birthday Space: softly shaded rotating globe. */
+.medora-earth-scene {
+  position: relative;
+  width: min(68vw, 17rem);
+  aspect-ratio: 1;
+  perspective: 900px;
+  isolation: isolate;
+}
+
+.medora-earth {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.8);
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 34% 26%, rgb(255 255 255 / 0.72), transparent 25%),
+    radial-gradient(ellipse at 70% 76%, rgb(9 37 49 / 0.44), transparent 52%),
+    radial-gradient(circle at 42% 42%, #a9d3c7 0%, #6faaa0 48%, #285d66 100%);
+  box-shadow:
+    inset -22px -8px 38px rgb(7 30 43 / 0.46),
+    inset 10px 8px 24px rgb(255 255 255 / 0.4),
+    0 24px 46px -28px rgb(16 44 58 / 0.7),
+    0 0 0 8px rgb(255 255 255 / 0.2);
+  transform-style: preserve-3d;
+}
+
+.medora-earth-map-track {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: flex;
+  width: 200%;
+  height: 100%;
+  animation: medora-earth-spin 34s linear infinite;
+  transform-style: preserve-3d;
+}
+
+.medora-earth-scene:hover .medora-earth-map-track {
+  animation-play-state: paused;
+}
+
+.medora-earth-map-track svg {
+  flex: 0 0 50%;
+  width: 50%;
+  height: 100%;
+  opacity: 0.92;
+  filter: drop-shadow(0 1px 1px rgb(16 44 58 / 0.15));
+}
+
+.medora-earth-longitude,
+.medora-earth-latitude {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgb(237 250 244 / 0.3);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.medora-earth-longitude {
+  inset: 0 26%;
+  border-width: 0 1px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(237 250 244 / 0.08);
+}
+
+.medora-earth-latitude {
+  inset: 27% 0;
+  border-width: 1px 0;
+  border-radius: 50%;
+}
+
+.medora-earth-light {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, transparent 46%, rgb(8 32 45 / 0.16) 100%),
+    radial-gradient(ellipse at 30% 22%, rgb(255 255 255 / 0.32), transparent 42%),
+    radial-gradient(ellipse at 78% 72%, rgb(6 26 39 / 0.35), transparent 52%);
+  box-shadow: inset -24px 0 30px rgb(4 25 38 / 0.28);
+}
+
+@keyframes medora-earth-spin {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .medora-earth-map-track {
+    animation: none;
+  }
+}

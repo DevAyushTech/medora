@@ -14,6 +14,10 @@ const ATTEMPT = '88888888-8888-4888-8888-888888888888'
 const EVENT = '99999999-9999-4999-8999-999999999999'
 const ASSET = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 const PATH = `${A}/${ASSET}.png`
+const COUPLE_SPACE = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+const COUPLE_MEMORY = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+const COUPLE_HEART = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'
+const COUPLE_COUNTDOWN = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
 
 // Public table inventory is asserted against pg_catalog so new tables cannot be
 // silently omitted from the isolation audit. Column grants matter as well as RLS.
@@ -37,6 +41,15 @@ const tables = {
   tutor_access: {},
   tutor_usage_daily: { serverOnly: true },
   tutor_requests: { serverOnly: true },
+  couple_spaces: { owner: 'created_by', shared: true },
+  couple_space_members: { owner: 'user_id' },
+  couple_memories: { owner: 'author_id', shared: true },
+  couple_hearts: { owner: 'sender_id', shared: true },
+  couple_countdowns: {
+    owner: 'created_by',
+    patch: "title='Updated countdown'",
+    shared: true,
+  },
 }
 
 // Only client-supported inserts. Derived histories/settings are tested as denied.
@@ -95,6 +108,11 @@ test('every private table: RLS, grants, A/B/anonymous isolation and immutable ow
       insert into public.tutor_access(user_id,enabled) values('${A}',true);
       insert into public.tutor_usage_daily(user_id,usage_date) values('${A}',current_date);
       insert into public.tutor_requests(user_id,request_id) values('${A}','${EVENT}');
+      insert into public.couple_spaces(id,name,created_by) values('${COUPLE_SPACE}','Fixture couple space','${A}');
+      insert into public.couple_space_members(space_id,user_id,role) values('${COUPLE_SPACE}','${A}','owner'),('${COUPLE_SPACE}','${B}','member');
+      insert into public.couple_memories(id,space_id,author_id,title,occurred_on) values('${COUPLE_MEMORY}','${COUPLE_SPACE}','${A}','Fixture shared memory','2030-01-01');
+      insert into public.couple_hearts(id,space_id,sender_id) values('${COUPLE_HEART}','${COUPLE_SPACE}','${A}');
+      insert into public.couple_countdowns(id,space_id,created_by,title,target_at,timezone) values('${COUPLE_COUNTDOWN}','${COUPLE_SPACE}','${A}','Fixture countdown','2030-02-01T12:00:00Z','Asia/Kolkata');
     `)
     await asUser(A)
     await db.query(
@@ -135,8 +153,10 @@ test('every private table: RLS, grants, A/B/anonymous isolation and immutable ow
         assert.equal(
           (await db.query(`select ${owner} from public.${table} where ${where}`)).rows
             .length,
-          0,
-          `${table}: B cannot read A`,
+          spec.shared ? 1 : 0,
+          spec.shared
+            ? `${table}: B can read shared couple data`
+            : `${table}: B cannot read A`,
         )
       }
       if (spec.patch) {
