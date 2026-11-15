@@ -41,6 +41,7 @@ describe('private couple-space security contract', () => {
   it('publishes only the shared event tables to Realtime', () => {
     expect(realtime).toContain("tablename = 'couple_hearts'")
     expect(realtime).toContain("tablename = 'couple_memories'")
+    expect(realtime).toContain("tablename = 'couple_countdowns'")
     expect(realtime).not.toContain("tablename = 'letters'")
     expect(realtime).not.toContain("tablename = 'memories'")
   })
