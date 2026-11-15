@@ -355,7 +355,7 @@ export function LoveTracker() {
             <label className="sm:col-span-2 flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-muted-teal/40 bg-soft-teal/50 p-4 text-sm text-clinical-navy">
               <ImagePlus className="size-5 text-muted-teal"/>
               <span className="min-w-0 flex-1">{selectedPhoto ? selectedPhoto.name : 'Attach a shared photo (JPG, PNG or WebP · up to 10 MB)'}</span>
-              <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setSelectedPhoto(event.target.files?.[0] ?? null)}/>
+              <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { setSelectedPhoto(event.currentTarget.files?.[0] ?? null); event.currentTarget.value = "" }}/>
             </label>
             <div><Button type="submit"><Send className="size-4"/> Save memory</Button></div>
           </form>
