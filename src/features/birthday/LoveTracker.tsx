@@ -45,8 +45,10 @@ export function LoveTracker() {
   const [memoryTitle, setMemoryTitle] = useState('')
   const [memoryBody, setMemoryBody] = useState('')
   const [memoryDate, setMemoryDate] = useState(new Date().toISOString().slice(0, 10))
-  const [birthday, setBirthday] = useState('')
-  const [meeting, setMeeting] = useState('')
+  const [countdowns, setCountdowns] = useState<Array<{ id: string; title: string; target_at: string; timezone: string }>>([])
+  const [countdownTitle, setCountdownTitle] = useState('')
+  const [countdownAt, setCountdownAt] = useState('')
+  const [countdownZone, setCountdownZone] = useState('Asia/Kolkata')
   const [hearts, setHearts] = useState(0)
 
   useEffect(() => {
@@ -71,13 +73,15 @@ export function LoveTracker() {
         supabase!.from('couple_memories').select('id,title,body,occurred_on').eq('space_id', currentSpaceId).order('occurred_on', { ascending: false }).limit(30),
         supabase!.from('couple_hearts').select('id', { count: 'exact', head: true }).eq('space_id', currentSpaceId),
       ])
+      const countdownResult = await supabase!.from('couple_countdowns').select('id,title,target_at,timezone').eq('space_id', currentSpaceId).order('target_at', { ascending: true })
       if (!active) return
-      if (memoryResult.error || heartResult.error) {
+      if (memoryResult.error || heartResult.error || countdownResult.error) {
         setError('The shared space is not set up yet. Apply the included Supabase migration, then refresh.')
         return
       }
       setMemories(memoryResult.data ?? [])
       setHearts(heartResult.count ?? 0)
+      setCountdowns(countdownResult.data ?? [])
       channel = supabase!.channel('couple-space-live')
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'couple_hearts', filter: `space_id=eq.${currentSpaceId}` }, () => {
           setHearts((count) => count + 1)
@@ -94,8 +98,20 @@ export function LoveTracker() {
   }, [user?.id])
 
   const distance = useMemo(() => distanceKm(INDIA, RUSSIA), [])
-  const birthdayCountdown = birthday ? countdown(birthday, now) : null
-  const meetingCountdown = meeting ? countdown(meeting, now) : null
+  async function addCountdown(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!supabase || !spaceId || !user?.id || !countdownTitle.trim() || !countdownAt) return
+    const target = new Date(countdownAt)
+    if (!Number.isFinite(target.getTime()) || target.getTime() <= Date.now()) { setError('Choose a future date and time.'); return }
+    const { data, error: insertError } = await supabase.from('couple_countdowns').insert({ space_id: spaceId, created_by: user.id, title: countdownTitle.trim(), target_at: target.toISOString(), timezone: countdownZone }).select('id,title,target_at,timezone').single()
+    if (insertError || !data) { setError('Countdown could not be saved.'); return }
+    setCountdowns((current) => [...current, data].sort((a,b) => a.target_at.localeCompare(b.target_at)))
+    setCountdownTitle(''); setCountdownAt('')
+  }
+  const countdownLabel = (target: string) => {
+    const value = countdown(target, now)
+    return value ? `${value.days}d ${value.hours}h ${value.minutes}m ${value.seconds}s` : 'Choose a date'
+  }
 
   async function sendHeart() {
     if (!supabase || !spaceId || heartPending) return
@@ -179,15 +195,21 @@ export function LoveTracker() {
           </CardContent>
         </Card>
         <Card>
-          <CardHeader><div className="flex items-center gap-2 font-semibold text-clinical-navy"><CalendarHeart className="size-4 text-muted-teal"/> Our countdowns</div></CardHeader>
-          <CardContent className="space-y-3">
-            <label className="block text-sm font-medium text-clinical-navy">Pooja’s birthday <Input type="datetime-local" value={birthday} onChange={(event) => setBirthday(event.target.value)}/></label>
-            <label className="block text-sm font-medium text-clinical-navy">Next meeting <Input type="datetime-local" value={meeting} onChange={(event) => setMeeting(event.target.value)}/></label>
-            <div className="grid grid-cols-2 gap-3">
-              {[['Birthday', birthdayCountdown], ['Meeting', meetingCountdown]].map(([label, value]) => {
-                const parts = value as ReturnType<typeof countdown>
-                return <div key={String(label)} className="rounded-xl bg-soft-teal p-3"><p className="text-xs text-ink-muted">{String(label)}</p><p className="mt-1 font-semibold tabular-nums text-clinical-navy">{parts ? `${parts.days}d ${parts.hours}h ${parts.minutes}m` : 'Choose a date'}</p></div>
-              })}
+          <CardHeader><div className="flex items-center gap-2 font-semibold text-clinical-navy"><CalendarHeart className="size-4 text-muted-teal"/> Our countdowns</div><p className="text-sm text-ink-muted">Shared dates stay in your private couple space.</p></CardHeader>
+          <CardContent className="space-y-4">
+            <form onSubmit={(event) => void addCountdown(event)} className="grid gap-3 sm:grid-cols-2">
+              <Input label="What are we waiting for?" required value={countdownTitle} onChange={(event) => setCountdownTitle(event.target.value)} placeholder="Pooja’s birthday / next visit"/>
+              <Input label="Date and time" type="datetime-local" required value={countdownAt} onChange={(event) => setCountdownAt(event.target.value)}/>
+              <label className="block text-sm font-medium text-clinical-navy">Timezone
+                <select className="mt-1 min-h-11 w-full rounded-xl border border-border bg-white px-3 text-sm" value={countdownZone} onChange={(event) => setCountdownZone(event.target.value)}>
+                  <option value="Asia/Kolkata">India · Kolkata</option><option value="Europe/Moscow">Russia · Moscow</option>
+                </select>
+              </label>
+              <div className="flex items-end"><Button type="submit">Save countdown</Button></div>
+            </form>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {countdowns.map((item) => <div key={item.id} className="rounded-xl bg-soft-teal p-3"><p className="text-sm font-semibold text-clinical-navy">{item.title}</p><p className="mt-1 font-semibold tabular-nums text-clinical-navy">{countdownLabel(item.target_at)}</p><p className="mt-1 text-xs text-ink-muted">{new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: item.timezone }).format(new Date(item.target_at))} · {item.timezone}</p></div>)}
+              {!countdowns.length && <p className="rounded-xl bg-surface-subtle p-4 text-sm text-ink-muted">Add the first date you both want to count down to.</p>}
             </div>
           </CardContent>
         </Card>
