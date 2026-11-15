@@ -40,6 +40,7 @@ export function LoveTracker() {
   const [now, setNow] = useState(() => new Date())
   const [heartPending, setHeartPending] = useState(false)
   const [heartSent, setHeartSent] = useState(false)
+  const [heartNotice, setHeartNotice] = useState('')
   const [error, setError] = useState('')
   const [memories, setMemories] = useState<Array<{ id: string; title: string; body: string; occurred_on: string }>>([])
   const [memoryTitle, setMemoryTitle] = useState('')
@@ -52,6 +53,7 @@ export function LoveTracker() {
   const [hearts, setHearts] = useState(0)
 
   useEffect(() => {
+    setNow(new Date())
     const timer = window.setInterval(() => setNow(new Date()), 1000)
     return () => window.clearInterval(timer)
   }, [])
@@ -85,7 +87,7 @@ export function LoveTracker() {
       channel = supabase!.channel('couple-space-live')
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'couple_hearts', filter: `space_id=eq.${currentSpaceId}` }, () => {
           setHearts((count) => count + 1)
-          if (document.visibilityState === 'visible') setHeartSent(true)
+          if (document.visibilityState === 'visible') setHeartNotice('Pooja or Ayush just sent a heart.')
         })
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'couple_memories', filter: `space_id=eq.${currentSpaceId}` }, (payload) => {
           const row = payload.new as { id: string; title: string; body: string; occurred_on: string }
@@ -114,19 +116,19 @@ export function LoveTracker() {
   }
 
   async function sendHeart() {
-    if (!supabase || !spaceId || heartPending) return
+    if (!supabase || !spaceId || !user?.id || heartPending) return
     setHeartSent(false)
-    setHeartPending(true); setHeartSent(false); setError('')
-    if (!spaceId) { setHeartPending(false); setError('The shared space is not provisioned yet.'); return }
+    setHeartPending(true)
+    setError('')
     const { error: insertError } = await supabase.from('couple_hearts').insert({ space_id: spaceId, sender_id: user?.id, kind: 'heart' })
     if (insertError) setError('Your heart could not be sent. Please try again.')
-    else { setHearts((count) => count + 1); setHeartSent(true) }
+    else { setHearts((count) => count + 1); setHeartSent(true); setHeartNotice('Your heart has been sent.') }
     setHeartPending(false)
   }
 
   async function addMemory(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!supabase || !memoryTitle.trim()) return
+    if (!supabase || !spaceId || !user?.id || !memoryTitle.trim()) return
     setError('')
     if (!spaceId || !user?.id) { setError('The shared space is not provisioned yet.'); return }
     const { data, error: insertError } = await supabase.from('couple_memories').insert({
@@ -190,7 +192,7 @@ export function LoveTracker() {
           <CardHeader><div className="flex items-center gap-2 font-semibold text-clinical-navy"><Heart className="size-4 text-muted-teal"/> Send a heart</div></CardHeader>
           <CardContent>
             <Button disabled={heartPending} onClick={() => void sendHeart()}><Heart className="size-4"/> {heartPending ? 'Sending…' : 'Send Pooja a heart'}</Button>
-            {heartSent && <p className="mt-3 text-sm text-muted-teal" role="status">Your heart has been sent.</p>}
+            {(heartSent || heartNotice) && <p className="mt-3 text-sm text-muted-teal" role="status">{heartNotice || 'Your heart has been sent.'}</p>}
             {hearts > 0 && <p className="mt-2 text-xs text-ink-muted">{hearts.toLocaleString()} hearts shared in this space</p>}
           </CardContent>
         </Card>
