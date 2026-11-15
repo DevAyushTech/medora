@@ -128,7 +128,7 @@ export function LoveTracker() {
     setError('')
     const { error: insertError } = await supabase.from('couple_hearts').insert({ space_id: spaceId, sender_id: user?.id, kind: 'heart' })
     if (insertError) setError('Your heart could not be sent. Please try again.')
-    else { setHearts((count) => count + 1); setHeartSent(true); setHeartNotice('Your heart has been sent.') }
+    else { setHeartSent(true); setHeartNotice('Your heart has been sent.') }
     setHeartPending(false)
   }
 
