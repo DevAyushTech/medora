@@ -16,6 +16,9 @@ create table public.couple_space_members (
   primary key (space_id, user_id)
 );
 
+create unique index couple_space_members_user_unique_idx
+  on public.couple_space_members(user_id);
+
 create table public.couple_memories (
   id uuid primary key default gen_random_uuid(),
   space_id uuid not null references public.couple_spaces(id) on delete cascade,
