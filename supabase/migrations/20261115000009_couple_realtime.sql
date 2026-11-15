@@ -4,7 +4,7 @@ alter table public.couple_hearts replica identity full;
 alter table public.couple_memories replica identity full;
 alter table public.couple_countdowns replica identity full;
 
-do $$
+do $do$
 begin
   if exists (select 1 from pg_catalog.pg_publication where pubname = 'supabase_realtime') then
   if not exists (
@@ -30,4 +30,4 @@ begin
   end if;
   end if;
 end;
-$;
+$do$;
