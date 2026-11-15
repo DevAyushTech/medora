@@ -34,7 +34,7 @@ Browser clients cannot create couple spaces or add members. Membership is intent
 
 ## Realtime
 
-The browser subscribes only to INSERT events for the current couple-space UUID on `couple_hearts`, `couple_memories`, and `couple_countdowns`. Table RLS remains the authorization boundary. Realtime must be enabled for the two tables listed in migration 09; countdowns are refreshed on initial load and update locally after creation.
+The browser subscribes only to INSERT events for the current couple-space UUID on `couple_hearts`, `couple_memories`, and `couple_countdowns`. Table RLS remains the authorization boundary. Realtime is enabled for all three shared event tables by migration 09, including countdowns.
 
 ## Verification before production
 
