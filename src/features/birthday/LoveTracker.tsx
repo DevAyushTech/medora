@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import {
   CalendarHeart,
   Clock3,
@@ -63,7 +63,7 @@ export function LoveTracker() {
     let active = true
     let channel: ReturnType<typeof supabase.channel> | null = null
     const load = async () => {
-      const membership = await supabase!.from('couple_space_members').select('space_id').eq('user_id', user?.id ?? '').maybeSingle()
+      const membership = await supabase!.from('couple_space_members').select('space_id').eq('user_id', user.id).maybeSingle()
       if (!active) return
       if (membership.error || !membership.data) {
         setError('This account has not been added to the private Pooja × Ayush space yet. Complete the trusted setup step to activate sharing.')
@@ -100,7 +100,7 @@ export function LoveTracker() {
   }, [user?.id])
 
   const distance = useMemo(() => distanceKm(INDIA, RUSSIA), [])
-  async function addCountdown(event: React.FormEvent<HTMLFormElement>) {
+  async function addCountdown(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!supabase || !spaceId || !user?.id || !countdownTitle.trim() || !countdownAt) return
     const target = new Date(countdownAt)
