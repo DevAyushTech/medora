@@ -14,6 +14,7 @@ import { Card, CardContent, CardHeader } from '../../components/ui/Card'
 import { ErrorMessage } from '../../components/ui/ErrorMessage'
 import { Input } from '../../components/ui/Input'
 import { CoupleGlobe } from './CoupleGlobe'
+import { zonedDateTimeToIso } from './countdown'
 import { supabase } from '../../lib/supabase/client'
 import { useAuth } from '../auth/context'
 
@@ -133,9 +134,9 @@ export function LoveTracker() {
   async function addCountdown(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!supabase || !spaceId || !user?.id || !countdownTitle.trim() || !countdownAt) return
-    const target = new Date(countdownAt)
-    if (!Number.isFinite(target.getTime()) || target.getTime() <= Date.now()) { setError('Choose a future date and time.'); return }
-    const { data, error: insertError } = await supabase.from('couple_countdowns').insert({ space_id: spaceId, created_by: user.id, title: countdownTitle.trim(), target_at: target.toISOString(), timezone: countdownZone }).select('id,title,target_at,timezone').single()
+    const targetIso = zonedDateTimeToIso(countdownAt, countdownZone)
+    if (!targetIso || Date.parse(targetIso) <= Date.now()) { setError('Choose a valid future date and time in the selected timezone.'); return }
+    const { data, error: insertError } = await supabase.from('couple_countdowns').insert({ space_id: spaceId, created_by: user.id, title: countdownTitle.trim(), target_at: targetIso, timezone: countdownZone }).select('id,title,target_at,timezone').single()
     if (insertError || !data) { setError('Countdown could not be saved.'); return }
     setCountdowns((current) => [...current, data].sort((a,b) => a.target_at.localeCompare(b.target_at)))
     setCountdownTitle(''); setCountdownAt('')
@@ -239,7 +240,7 @@ export function LoveTracker() {
           <CardContent className="space-y-4">
             <form onSubmit={(event) => void addCountdown(event)} className="grid gap-3 sm:grid-cols-2">
               <Input label="What are we waiting for?" required value={countdownTitle} onChange={(event) => setCountdownTitle(event.target.value)} placeholder="Pooja’s birthday / next visit"/>
-              <Input label="Date and time" type="datetime-local" required value={countdownAt} onChange={(event) => setCountdownAt(event.target.value)}/>
+              <Input label="Date and time in selected timezone" type="datetime-local" required value={countdownAt} onChange={(event) => setCountdownAt(event.target.value)}/>
               <label className="block text-sm font-medium text-clinical-navy">Timezone
                 <select className="mt-1 min-h-11 w-full rounded-xl border border-border bg-white px-3 text-sm" value={countdownZone} onChange={(event) => setCountdownZone(event.target.value)}>
                   <option value="Asia/Kolkata">India · Kolkata</option><option value="Europe/Moscow">Russia · Moscow</option>
