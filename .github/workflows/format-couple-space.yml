@@ -1,0 +1,48 @@
+name: Temporary couple-space formatter
+
+on:
+  push:
+    branches:
+      - fix/birthday-space-production
+    paths:
+      - '.github/workflows/format-couple-space.yml'
+      - 'src/features/birthday/**'
+      - 'src/features/auth/context.ts'
+      - 'src/styles/index.css'
+      - 'src/types/database.ts'
+      - 'tests/security/couple-space*'
+      - 'tests/security/table-isolation.mjs'
+      - 'tests/unit/birthday.test.ts'
+      - 'docs/BIRTHDAY_COUPLE_SPACE.md'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: couple-space-format-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run format
+      - name: Commit formatted files
+        run: |
+          if git diff --quiet; then
+            echo "Formatting already clean"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "style: format couple-space implementation"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
