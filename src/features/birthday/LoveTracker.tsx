@@ -60,17 +60,12 @@ export function LoveTracker() {
   const [hearts, setHearts] = useState(0)
 
   useEffect(() => {
-    setNow(new Date())
     const timer = window.setInterval(() => setNow(new Date()), 1000)
     return () => window.clearInterval(timer)
   }, [])
 
   useEffect(() => {
-    if (!supabase || !user?.id) {
-      setMembershipLoading(false)
-      setError('Sign in to connect your private couple space.')
-      return
-    }
+    if (!supabase || !user?.id) return
     let active = true
     let channel: ReturnType<typeof supabase.channel> | null = null
     const load = async () => {
@@ -132,6 +127,9 @@ export function LoveTracker() {
   }, [user?.id, loadRevision])
 
   const distance = useMemo(() => distanceKm(INDIA, RUSSIA), [])
+  const connectionError = !supabase || !user?.id
+    ? 'Sign in to connect your private couple space.'
+    : error
   async function addCountdown(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!supabase || !spaceId || !user?.id || !countdownTitle.trim() || !countdownAt) return
@@ -204,7 +202,7 @@ export function LoveTracker() {
   )
 
   return (
-    <section className="mt-10 space-y-6" aria-labelledby="love-tracker-title" aria-busy={membershipLoading}>
+    <section className="mt-10 space-y-6" aria-labelledby="love-tracker-title" aria-busy={Boolean(supabase && user?.id && membershipLoading)}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-teal">A shared little universe</p>
@@ -279,8 +277,8 @@ export function LoveTracker() {
           </div>
         </CardContent>
       </Card>
-      {membershipLoading && <p className="text-sm text-ink-muted" role="status">Connecting your shared space…</p>}
-      {error && <div className="space-y-2"><ErrorMessage>{error}</ErrorMessage><Button variant="secondary" onClick={() => { setError(''); setLoadRevision((value) => value + 1) }}>Retry connection</Button></div>}
+      {!supabase || !user?.id ? <ErrorMessage>{connectionError}</ErrorMessage> : membershipLoading ? <p className="text-sm text-ink-muted" role="status">Connecting your shared space…</p> : null}
+      {supabase && user?.id && connectionError && <div className="space-y-2"><ErrorMessage>{connectionError}</ErrorMessage><Button variant="secondary" onClick={() => { setError(''); setLoadRevision((value) => value + 1) }}>Retry connection</Button></div>}
       <p className="flex items-center gap-2 text-xs text-ink-muted"><Clock3 className="size-3.5"/> Clocks update locally every second. Shared events sync through your private MEDORA account.</p>
     </section>
   )
