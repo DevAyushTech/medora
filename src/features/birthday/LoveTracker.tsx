@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader } from '../../components/ui/Card'
 import { ErrorMessage } from '../../components/ui/ErrorMessage'
 import { Input } from '../../components/ui/Input'
 import { supabase } from '../../lib/supabase/client'
+import { useAuth } from '../auth/context'
 
 const INDIA = { name: 'Kolkata', zone: 'Asia/Kolkata', lat: 22.5726, lon: 88.3639 }
 const RUSSIA = { name: 'Moscow', zone: 'Europe/Moscow', lat: 55.7558, lon: 37.6173 }
@@ -34,6 +35,8 @@ function countdown(target: string, now: Date) {
 
 /** A shared couple space, distinct from the account-owner-only birthday gift. */
 export function LoveTracker() {
+  const { user } = useAuth()
+  const [spaceId, setSpaceId] = useState<string | null>(null)
   const [now, setNow] = useState(() => new Date())
   const [heartPending, setHeartPending] = useState(false)
   const [heartSent, setHeartSent] = useState(false)
@@ -55,9 +58,17 @@ export function LoveTracker() {
     if (!supabase) return
     let active = true
     const load = async () => {
+      const membership = await supabase!.from('couple_space_members').select('space_id').eq('user_id', user?.id ?? '').maybeSingle()
+      if (!active) return
+      if (membership.error || !membership.data) {
+        setError('This account has not been added to the private Pooja × Ayush space yet. Complete the trusted setup step to activate sharing.')
+        return
+      }
+      const currentSpaceId = membership.data.space_id
+      setSpaceId(currentSpaceId)
       const [memoryResult, heartResult] = await Promise.all([
-        supabase!.from('couple_memories').select('id,title,body,occurred_on').order('occurred_on', { ascending: false }).limit(30),
-        supabase!.from('couple_hearts').select('id', { count: 'exact', head: true }),
+        supabase!.from('couple_memories').select('id,title,body,occurred_on').eq('space_id', currentSpaceId).order('occurred_on', { ascending: false }).limit(30),
+        supabase!.from('couple_hearts').select('id', { count: 'exact', head: true }).eq('space_id', currentSpaceId),
       ])
       if (!active) return
       if (memoryResult.error || heartResult.error) {
@@ -69,7 +80,7 @@ export function LoveTracker() {
     }
     void load()
     return () => { active = false }
-  }, [])
+  }, [user?.id])
 
   const distance = useMemo(() => distanceKm(INDIA, RUSSIA), [])
   const birthdayCountdown = birthday ? countdown(birthday, now) : null
@@ -78,7 +89,8 @@ export function LoveTracker() {
   async function sendHeart() {
     if (!supabase || heartPending) return
     setHeartPending(true); setHeartSent(false); setError('')
-    const { error: insertError } = await supabase.from('couple_hearts').insert({ kind: 'heart' })
+    if (!spaceId) { setHeartPending(false); setError('The shared space is not provisioned yet.'); return }
+    const { error: insertError } = await supabase.from('couple_hearts').insert({ space_id: spaceId, sender_id: user?.id, kind: 'heart' })
     if (insertError) setError('Your heart could not be sent. Please try again.')
     else setHeartSent(true)
     setHeartPending(false)
@@ -88,7 +100,9 @@ export function LoveTracker() {
     event.preventDefault()
     if (!supabase || !memoryTitle.trim()) return
     setError('')
+    if (!spaceId || !user?.id) { setError('The shared space is not provisioned yet.'); return }
     const { data, error: insertError } = await supabase.from('couple_memories').insert({
+      space_id: spaceId, author_id: user.id,
       title: memoryTitle.trim(), body: memoryBody.trim(), occurred_on: memoryDate,
     }).select('id,title,body,occurred_on').single()
     if (insertError || !data) { setError('Memory could not be saved. Check the shared-space migration.'); return }
