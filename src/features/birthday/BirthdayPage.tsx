@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { LoveTracker } from './LoveTracker'
 
 import { Button } from '../../components/ui/Button'
 import { Card, CardContent, CardHeader } from '../../components/ui/Card'
@@ -587,6 +588,8 @@ export function BirthdayPage() {
                 />
               )}
             </section>
+
+            <LoveTracker />
 
             <section aria-labelledby="memories-heading" className="mt-10">
               <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
