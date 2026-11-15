@@ -202,7 +202,7 @@ export type Database = {
       >
       couple_spaces: Definition<{ id: string; name: string; created_by: string; created_at: string }, 'created_by'>
       couple_space_members: Definition<{ space_id: string; user_id: string; role: 'owner' | 'member'; joined_at: string }, 'space_id' | 'user_id'>
-      couple_memories: Definition<{ id: string; space_id: string; author_id: string; title: string; body: string; occurred_on: string; created_at: string }, 'space_id' | 'author_id' | 'title' | 'occurred_on'>
+      couple_memories: Definition<{ id: string; space_id: string; author_id: string; title: string; body: string; occurred_on: string; image_path: string | null; created_at: string }, 'space_id' | 'author_id' | 'title' | 'occurred_on'>
       couple_hearts: Definition<{ id: string; space_id: string; sender_id: string; kind: 'heart'; created_at: string }, 'space_id' | 'sender_id'>
       couple_countdowns: Definition<{ id: string; space_id: string; created_by: string; title: string; target_at: string; timezone: string; created_at: string }, 'space_id' | 'created_by' | 'title' | 'target_at'>
       memories: Definition<Memory, 'user_id' | 'title' | 'occurred_on'>
