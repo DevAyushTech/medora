@@ -98,7 +98,7 @@ The production build emits chunk-size warnings for the Notes, main application a
 3. **Official year/semester mapping:** the official catalogue and RPD links are present, but exact cohort-specific semester placement still needs the current university timetable/RPD verification.
 4. **Six-year verified content:** the supplementary pathway is navigable, but the application does not yet contain a complete faculty-verified set of detailed notes, short notes, lectures, practical manuals and exam banks for every topic across all six years.
 5. **Full offline workspace:** private user data, uploads, Notes/Projects edits and AI Tutor are not available offline; only the shell and cached public assets are verified.
-6. **Cloudflare Pages release:** deployment of this code to the existing Pages project and a final production URL check remain pending until the Cloudflare dashboard session is connected and the Pages build is confirmed.
+6. **Cloudflare Pages release:** the GitHub `main` commit was pushed, and the public Pages URL responds with HTTP 200, but it still serves the previous asset bundle. `/manifest.webmanifest` also falls back to the old app HTML instead of returning a manifest. The new release is therefore not live yet; the Cloudflare dashboard session must be connected so the Pages project/build configuration can be inspected and the deployment completed.
 7. **Supabase security setting:** leaked-password protection remains disabled and needs an administrator change in the Supabase dashboard.
 
 ## Database migrations and deployment
