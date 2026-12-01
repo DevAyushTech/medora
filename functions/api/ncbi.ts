@@ -1,4 +1,4 @@
-﻿interface PagesContext {
+interface PagesContext {
   request: Request
   waitUntil(promise: Promise<unknown>): void
 }
@@ -6,10 +6,19 @@
 const allowedEndpoints = new Set(['esearch.fcgi', 'esummary.fcgi', 'efetch.fcgi'])
 const allowedDatabases = new Set(['pubmed', 'books'])
 
-export const onRequestGet = async ({ request }: PagesContext): Promise<Response> => {
+export const onRequestGet = async (context: PagesContext): Promise<Response> => {
+  const { request } = context
   const incoming = new URL(request.url)
   const endpoint = incoming.searchParams.get('endpoint') ?? ''
   const db = incoming.searchParams.get('db') ?? ''
+  const term = incoming.searchParams.get('term') ?? ''
+  const ids = incoming.searchParams.get('id') ?? ''
+  if (term.length > 200 || ids.length > 240) {
+    return Response.json(
+      { error: 'Please narrow this literature search and try again.' },
+      { status: 400 },
+    )
+  }
   if (!allowedEndpoints.has(endpoint) || !allowedDatabases.has(db)) {
     return Response.json(
       { error: 'Unsupported medical literature request.' },
@@ -24,6 +33,11 @@ export const onRequestGet = async ({ request }: PagesContext): Promise<Response>
   upstream.searchParams.set('tool', 'medora')
 
   try {
+    const cache = caches.default
+    const cacheKey = new Request(upstream.toString(), { method: 'GET' })
+    const cached = await cache.match(cacheKey)
+    if (cached) return cached
+
     const response = await fetch(upstream, {
       headers: { Accept: request.headers.get('Accept') ?? 'application/json' },
       signal: AbortSignal.timeout(12000),
@@ -32,8 +46,10 @@ export const onRequestGet = async ({ request }: PagesContext): Promise<Response>
     const headers = new Headers({
       'Cache-Control':
         endpoint === 'efetch.fcgi'
-          ? 'private, max-age=60'
-          : 'public, max-age=300, s-maxage=900',
+          ? 'public, max-age=60, s-maxage=600'
+          : endpoint === 'esummary.fcgi'
+            ? 'public, max-age=300, s-maxage=3600'
+            : 'public, max-age=300, s-maxage=900',
       'X-Content-Type-Options': 'nosniff',
       Vary: 'Accept',
     })
@@ -41,7 +57,11 @@ export const onRequestGet = async ({ request }: PagesContext): Promise<Response>
       'Content-Type',
       response.headers.get('Content-Type') ?? 'application/json; charset=utf-8',
     )
-    return new Response(body, { status: response.status, headers })
+    const result = new Response(body, { status: response.status, headers })
+    if (response.ok) {
+      context.waitUntil(cache.put(cacheKey, result.clone()))
+    }
+    return result
   } catch {
     return Response.json(
       {
