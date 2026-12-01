@@ -85,3 +85,23 @@ export const AnatomyPage = lazy(() =>
     default: module.AnatomyPage,
   })),
 )
+export const SixYearPathwayPage = lazy(() =>
+  import('../features/curriculum/SixYearPathwayPage').then((module) => ({
+    default: module.SixYearPathwayPage,
+  })),
+)
+export const VisualAtlasPage = lazy(() =>
+  import('../features/visuals/VisualAtlasPage').then((module) => ({
+    default: module.VisualAtlasPage,
+  })),
+)
+export const ClinicalSkillsPage = lazy(() =>
+  import('../features/clinical/ClinicalSkillsPage').then((module) => ({
+    default: module.ClinicalSkillsPage,
+  })),
+)
+export const MedicalToolsPage = lazy(() =>
+  import('../features/tools/MedicalToolsPage').then((module) => ({
+    default: module.MedicalToolsPage,
+  })),
+)

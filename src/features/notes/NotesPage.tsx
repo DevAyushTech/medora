@@ -36,6 +36,8 @@ import {
   chuvsuRpdUrl,
 } from '../../lib/data/chuvsuOfficialPlan2025'
 import type { NoteFolder, PrivateNote, WorkspaceFile } from '../../types/database'
+import { EpubReader } from './components/EpubReader'
+import { PdfReader } from './components/PdfReader'
 
 function flattenFolders(folders: NoteFolder[]) {
   const result: Array<{ folder: NoteFolder; depth: number }> = []
@@ -77,6 +79,13 @@ export function NotesPage() {
   const [uploadProgress, setUploadProgress] = useState<number | null>(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [pdfReader, setPdfReader] = useState<{ fileName: string; url: string } | null>(
+    null,
+  )
+  const [epubReader, setEpubReader] = useState<{
+    fileName: string
+    url: string
+  } | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const initialSubject = useRef(
     new URLSearchParams(window.location.search)
@@ -275,6 +284,25 @@ export function NotesPage() {
   }
 
   async function openFile(file: WorkspaceFile) {
+    setError('')
+    if (file.mime_type === 'application/epub+zip' || /\.epub$/i.test(file.file_name)) {
+      try {
+        const url = await openWorkspaceFile(file)
+        setEpubReader({ fileName: file.file_name, url })
+      } catch (cause) {
+        setError(studyErrorMessage(cause, 'Ebook could not be opened.'))
+      }
+      return
+    }
+    if (file.mime_type === 'application/pdf' || /\.pdf$/i.test(file.file_name)) {
+      try {
+        const url = await openWorkspaceFile(file)
+        setPdfReader({ fileName: file.file_name, url })
+      } catch (cause) {
+        setError(studyErrorMessage(cause, 'PDF could not be opened.'))
+      }
+      return
+    }
     const tab = window.open('about:blank', '_blank')
     if (!tab) {
       setError('Allow pop-ups for MEDORA to open your private file.')
@@ -450,7 +478,7 @@ export function NotesPage() {
                   <Upload className="size-4" /> Upload files
                 </Button>
                 <input
-                  accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.md,.csv,.rtf,.zip,.jpg,.jpeg,.png,.webp,.mp3"
+                  accept=".pdf,.epub,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.md,.csv,.rtf,.zip,.jpg,.jpeg,.png,.webp,.mp3"
                   className="sr-only"
                   multiple
                   onChange={(event) => void uploadFiles(event)}
@@ -601,14 +629,28 @@ export function NotesPage() {
                 ))
               ) : (
                 <p className="text-sm text-ink-muted">
-                  No uploaded files in this folder yet. PDFs, Word documents, slides,
-                  spreadsheets, text files and images are supported.
+                  No uploaded files in this folder yet. PDFs and EPUB ebooks open in
+                  MEDORA. Other private files remain available as downloads.
                 </p>
               )}
             </CardContent>
           </Card>
         </div>
       </div>
+      {epubReader ? (
+        <EpubReader
+          fileName={epubReader.fileName}
+          onClose={() => setEpubReader(null)}
+          url={epubReader.url}
+        />
+      ) : null}
+      {pdfReader ? (
+        <PdfReader
+          fileName={pdfReader.fileName}
+          onClose={() => setPdfReader(null)}
+          url={pdfReader.url}
+        />
+      ) : null}
     </DataState>
   )
 }

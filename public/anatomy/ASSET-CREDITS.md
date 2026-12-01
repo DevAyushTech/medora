@@ -21,6 +21,19 @@ This bundle was built using the Z-Anatomy **commercial-safe** option. It omits t
 
 The Three.js viewer implementation in MEDORA is separate application code and is not a relicensing of the upstream anatomy model data.
 
+## Muscle reference cards
+
+The file `muscle-reference.json` contains 136 structured muscle cards with English and Latin names, origin, insertion, action, innervation and (where supplied) blood supply.
+
+- **Anatomy Atlas 3D team** — original student-facing muscle cards and summaries: https://anatomyatlas3d.app/muscles/
+- **Anatomical data** — Z-Anatomy (Gauthier Kervyn and contributors), derived from BodyParts3D; names, terminology, regions, muscle actions, origins and insertions are identified by the source as CC BY-SA 4.0.
+- **BodyParts3D** — Database Center for Life Science, source anatomical data, CC BY 4.0.
+- **Licence** — the reused anatomical data and derived muscle-card dataset are distributed under CC BY-SA 4.0. Retain this attribution and share derivatives under the same licence.
+- **Source licence statement** — https://anatomyatlas3d.app/licenses/
+- **CC BY-SA 4.0 legal code** — https://creativecommons.org/licenses/by-sa/4.0/
+
+MEDORA preserves each card's source URL and source-published status. These records have not been independently clinically verified by MEDORA and must be cross-checked against the current university teaching reference.
+
 ## Scope
 
 This dataset represents one adult male reference model. It is not a complete representation of female anatomy, paediatric anatomy, anatomical variation or every clinically relevant structure. MEDORA must keep this limitation visible in the user interface.

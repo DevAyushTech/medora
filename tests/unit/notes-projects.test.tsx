@@ -31,6 +31,14 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('../../src/lib/data/notesProjects', () => mocks)
+vi.mock('../../src/features/notes/components/EpubReader', () => ({
+  EpubReader: ({ fileName, onClose }: { fileName: string; onClose: () => void }) => (
+    <div aria-label={`EPUB reader: ${fileName}`} role="dialog">
+      <h2>{fileName}</h2>
+      <button onClick={onClose} type="button">Close reader</button>
+    </div>
+  ),
+}))
 
 import { NotesPage } from '../../src/features/notes/NotesPage'
 import { ProjectsPage } from '../../src/features/projects/ProjectsPage'
@@ -86,9 +94,11 @@ function uploadedFile(fileName: string, folderId: string, scope: 'note' | 'proje
     note_folder_id: scope === 'note' ? folderId : null,
     project_folder_id: scope === 'project' ? folderId : null,
     file_name: fileName,
-    mime_type: 'application/pdf',
+    mime_type: fileName.toLocaleLowerCase().endsWith('.epub')
+      ? 'application/epub+zip'
+      : 'application/pdf',
     byte_size: 7,
-    storage_path: `${userId}/55555555-5555-4555-8555-555555555555.pdf`,
+    storage_path: `${userId}/55555555-5555-4555-8555-555555555555.${fileName.split('.').pop() ?? 'pdf'}`,
     created_at: '2026-01-01T00:00:00.000Z',
     updated_at: '2026-01-01T00:00:00.000Z',
   }
@@ -337,6 +347,40 @@ describe('MEDORA Notes and Projects workspace', () => {
       ),
     )
     expect(await screen.findByText('lecture.pdf')).toBeInTheDocument()
+  })
+
+  it('uploads and opens an EPUB ebook in the integrated reader', async () => {
+    const user = userEvent.setup()
+    const { container } = render(<NotesPage />)
+    const file = new File(['ebook'], 'Anatomy-Physiology.epub', {
+      type: 'application/epub+zip',
+    })
+    mocks.openWorkspaceFile.mockResolvedValue('https://private.example/anatomy.epub')
+
+    await screen.findByRole('heading', { name: 'General Notes' })
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Upload files' })).toBeEnabled(),
+    )
+    const input = container.querySelector('input[type="file"]')
+    expect(input).not.toBeNull()
+    await user.upload(input as HTMLInputElement, file)
+
+    await waitFor(() =>
+      expect(mocks.uploadWorkspaceFile).toHaveBeenCalledWith(
+        file,
+        { noteFolderId: generalFolder.id },
+        expect.any(Function),
+      ),
+    )
+    expect(await screen.findByText('Anatomy-Physiology.epub')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Open' }))
+
+    expect(
+      await screen.findByRole('dialog', { name: 'EPUB reader: Anatomy-Physiology.epub' }),
+    ).toBeInTheDocument()
+    expect(mocks.openWorkspaceFile).toHaveBeenCalledWith(
+      expect.objectContaining({ file_name: 'Anatomy-Physiology.epub' }),
+    )
   })
 
   it('creates nested folders under the selected subject or notes folder', async () => {

@@ -7,7 +7,13 @@ import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
   {
-    ignores: ['dist', 'coverage', 'node_modules', 'public/anatomy/draco/**'],
+    ignores: [
+      'dist',
+      'coverage',
+      'node_modules',
+      'public/anatomy/draco/**',
+      'public/sw.js',
+    ],
   },
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
@@ -33,7 +39,7 @@ export default tseslint.config(
   {
     files: ['**/*.mjs'],
     languageOptions: {
-      globals: globals.node,
+      globals: { ...globals.node, ...globals.browser },
     },
   },
   prettier,

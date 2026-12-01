@@ -105,7 +105,6 @@ export function AnatomyCanvas({
 
     const draco = new DRACOLoader()
     draco.setDecoderPath('/anatomy/draco/')
-    draco.setDecoderConfig({ type: 'wasm' })
     const loader = new GLTFLoader()
     loader.setDRACOLoader(draco)
 

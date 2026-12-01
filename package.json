@@ -19,8 +19,11 @@
     "curriculum:check": "node scripts/verify-chuvsu-curriculum.mjs"
   },
   "dependencies": {
+    "@playwright/test": "^1.65.1",
     "@supabase/supabase-js": "^2.117.3",
+    "jszip": "3.10.1",
     "lucide-react": "^1.55.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-router-dom": "^7.18.4",

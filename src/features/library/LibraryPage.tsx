@@ -12,7 +12,7 @@ const resources = [
       'A free, openly licensed textbook organised by body systems, with diagrams and learning resources. A strong foundation companion for anatomy and physiology.',
     provider: 'OpenStax',
     href: 'https://openstax.org/books/anatomy-and-physiology-2e/pages/1-introduction',
-    license: 'CC BY 4.0',
+    license: 'CC BY-NC-SA 4.0 · non-commercial',
   },
   {
     category: 'Open textbook',
@@ -21,7 +21,7 @@ const resources = [
       'Cell biology, genetics, evolution, organismal biology and ecology for building the foundations behind medical biology.',
     provider: 'OpenStax',
     href: 'https://openstax.org/details/books/biology-2e',
-    license: 'Open textbook',
+    license: 'CC BY-NC-SA 4.0 · non-commercial',
   },
   {
     category: 'Open textbook',
@@ -67,6 +67,42 @@ const resources = [
     provider: 'World Health Organization',
     href: 'https://www.who.int/health-topics/',
     license: 'Check page terms',
+  },
+  {
+    category: 'Visual learning',
+    title: 'Histology Guide · Virtual Microscopy',
+    description:
+      'A browser-based virtual microscope with normal human histology slides, organ-system chapters and ultrastructure resources. Embedded in MEDORA Visual Atlas.',
+    provider: 'Histology Guide',
+    href: 'https://histologyguide.com/',
+    license: 'Free educational viewing · images remain copyrighted',
+  },
+  {
+    category: 'Visual learning',
+    title: 'NUS Pathweb · Virtual Pathology Museum',
+    description:
+      'Gross pathology pots, annotated virtual specimens, normal histology and systemic pathology topics. Some slide collections require institutional registration.',
+    provider: 'National University of Singapore',
+    href: 'https://medicine.nus.edu.sg/pathweb/virtual-pathology-museum/',
+    license: 'Collection-specific access and reuse terms',
+  },
+  {
+    category: 'Visual learning',
+    title: 'Open University · Histology & Histopathology',
+    description:
+      'A teaching collection of 320 annotated normal and pathological tissue slides with a virtual microscope.',
+    provider: 'The Open University',
+    href: 'https://learn5.open.ac.uk/course/format/sciencelab/section.php?name=histology_microscope',
+    license: 'CC BY-NC-SA 4.0',
+  },
+  {
+    category: '3D anatomy reference',
+    title: 'Human Atlas · Adult female reference',
+    description:
+      'An interactive adult female reference model embedded in MEDORA Anatomy. Structure coverage differs from the native male atlas and is incomplete in some regions.',
+    provider: 'Human Atlas · HuBMAP Human Reference Atlas',
+    href: 'https://atlas.taim.best',
+    license: 'Anatomical data CC BY 4.0 · attribution required',
   },
   {
     category: 'University source',
@@ -153,10 +189,11 @@ export function LibraryPage() {
       </div>
 
       <div className="rounded-2xl border border-amber-700/20 bg-amber-50/60 p-4 text-sm leading-relaxed text-ink-muted">
-        MEDORA links to books and articles according to their publishers’ access and
-        licence terms. It will not redistribute copyrighted textbooks or promise that
-        every publication is free to download. OpenStax Anatomy & Physiology 2e is
-        listed as CC BY 4.0; always retain attribution when reusing its content.
+        MEDORA links to books, articles and visual collections according to their
+        publishers’ access and licence terms. It does not redistribute copyrighted
+        textbooks or promise that every publication is free to download. The original
+        OpenStax Anatomy & Physiology 2e and Biology 2e carry CC BY-NC-SA 4.0 licences;
+        check the exact edition and asset licence before reusing any content.
       </div>
     </div>
   )

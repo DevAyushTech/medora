@@ -7,8 +7,10 @@ repository contains the React/Vite application, Supabase authentication, typed d
 access, versioned schema migrations, RLS policies, a configurable curriculum
 workspace, task planner, data-derived dashboard, revision and quiz workspace, a full
 ChuvSU General Medicine programme index, private notes and file library, per-project
-workspaces, unified personal/PubMed/Bookshelf search, an interactive 3D anatomy atlas,
-a curated medical library, and an optional server-side AI tutor.
+workspaces, a six-year supplementary pathway, unified personal/PubMed/Bookshelf search,
+a private PDF reader with local full-text search, interactive adult anatomy references,
+visual learning resources, OSCE practice, educational medical calculators, an installable
+PWA shell, and an optional server-side AI tutor.
 
 The product visual and interaction language is documented in
 [`DESIGN_SYSTEM.md`](./DESIGN_SYSTEM.md). It defines the semantic color tokens,
@@ -192,8 +194,8 @@ The authenticated workspace now includes three search destinations:
 
 - **My MEDORA** searches the signed-in student's subjects, curriculum topics, first-year
   guides, private notes, project descriptions, project documents, and uploaded file names.
-  Private workspace content stays behind Supabase authentication and RLS. PDF and Office
-  file body text is not indexed yet.
+  Private workspace content stays behind Supabase authentication and RLS. Global search
+  does not index PDF/Office bodies; opened PDFs have a separate in-browser text search.
 - **PubMed research** searches biomedical publications through NCBI E-utilities.
 - **Books & chapters** searches the NCBI Bookshelf catalogue through NCBI E-utilities.
   Only the query phrase is sent to NCBI; private notes, files and project content are
@@ -202,7 +204,8 @@ The authenticated workspace now includes three search destinations:
 The Medical Library provides a curated set of OpenStax textbooks, NCBI Bookshelf,
 PubMed, Europe PMC, WHO topic pages and ChuvSU official programme links. It links to
 publisher/host pages; it does not redistribute copyrighted textbooks or claim that
-every resource is free to reuse.
+every resource is free to reuse. PubMed abstracts can be selected and attached to AI
+Tutor context; the selected abstract is sent only when the student submits a tutor prompt.
 
 ### Interactive 3D anatomy
 
@@ -212,14 +215,31 @@ lymphatic, nervous, and organs/viscera. Students can search English and availabl
 names, select/highlight a structure, isolate it, show/hide systems, rotate, pan, zoom,
 and reset the camera.
 
-The bundled model is one adult male reference model, not a complete female or paediatric
-atlas. It is a learning aid, not a clinical decision-support tool. The Z-Anatomy assets
-and derived structure manifest are distributed under CC BY-SA 4.0; attribution,
-licence and model-scope notices are in public/anatomy/ASSET-CREDITS.md. The source
-manifest can be regenerated with node scripts/build-anatomy-manifest.mjs.
+The native bundled model is one adult male reference atlas. An adult female Human Atlas
+reference is embedded as a separate external viewer; its structure coverage differs and
+is incomplete. A full-body paediatric 3D model is not yet available because no suitable
+redistributable dataset with verified complete coverage has been established. The native
+Z-Anatomy assets and derived structure manifest are distributed under CC BY-SA 4.0;
+attribution, licence and model-scope notices are in public/anatomy/ASSET-CREDITS.md. The
+source manifest can be regenerated with node scripts/build-anatomy-manifest.mjs.
 
 The complete product scope, current gaps and next delivery phases are documented in
 docs/A_TO_Z_PRODUCT_AUDIT.md.
+
+## Stage 6.6 six-year pathway, visual labs, clinical practice and offline shell
+
+The authenticated workspace now includes:
+
+- **Six-year pathway:** six navigable learning stages with subject themes and topic modules. This is a supplementary learning sequence, not a claim that MEDORA has verified every ChuvSU year/semester allocation. Official programme, plan, anatomy teaching, reading and exam links are provided alongside it.
+- **Visual learning library:** Histology Guide and NUS Pathweb virtual teaching resources, plus embedded OpenStax Anatomy & Physiology and Microbiology chapters. These are hosted by their publishers/universities; access, licensing and network availability vary.
+- **Clinical skills & OSCE:** nine general practice stations with step checklists, safety reminders, common misses and source links. The checklists are not official ChuvSU marking schemes and require clinical educator review.
+- **Medical calculators:** adult BMI, Mosteller BSA, MAP, pulse pressure and anion gap with optional albumin correction. Inputs are not saved; these tools are educational only and do not provide diagnosis, treatment or drug dosing.
+- **Private PDF reader:** PDFs opened from Notes use PDF.js inside MEDORA with page navigation and browser-local full-text search over embedded text. Scanned image-only PDFs need OCR. The PDF and search terms are not sent to an external search provider.
+- **Installable PWA shell:** manifest, install prompt and service worker cache the application shell and public anatomy assets on demand. Private notes, uploads, auth tokens and account data are deliberately not cached, so full study functionality still requires a network connection.
+- **Female anatomy reference:** the adult female Human Atlas viewer is embedded in MEDORA. It is a separate external atlas with incomplete coverage; the native bundled 3D atlas remains an adult male model. No complete paediatric 3D body model is included yet.
+- **Muscle study:** selecting a muscular structure offers an in-app NCBI Bookshelf search for origin, insertion and action references; a complete reviewed O/I/A dataset is not yet included.
+
+No new Supabase migration or Cloudflare secret is required for these additions. The new PWA files are served from the existing Pages build output. Keep the existing Cloudflare Pages ↔ GitHub integration and environment values unchanged.
 
 ## Legacy birthday schema
 
@@ -239,6 +259,7 @@ client and a session-only conversation workspace. It supports:
 - First-year, gentle, and exam-review levels; concise, detailed, comparison, and
   revision formats.
 - Optional user-pasted study material with a visible sending preview.
+- Search PubMed from the tutor context panel and attach a selected article abstract as source [S1]. The query goes to NCBI; the abstract is sent to the configured AI provider only when the student submits a tutor prompt. The tutor is explicitly told not to claim it read the full article.
 - Validated AI practice questions and editable draft flashcards.
 - Explicit approval before generated flashcards are saved through the existing
   flashcard data-access layer.

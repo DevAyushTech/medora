@@ -27,6 +27,10 @@ import {
   SettingsPage,
   StudyPlanPage,
   TutorPage,
+  SixYearPathwayPage,
+  VisualAtlasPage,
+  ClinicalSkillsPage,
+  MedicalToolsPage,
 } from './lazyPages'
 
 function lazyPage(Component: ComponentType) {
@@ -121,6 +125,10 @@ export const routes: RouteObject[] = [
           { path: 'search', element: lazyPage(SearchPage) },
           { path: 'library', element: lazyPage(LibraryPage) },
           { path: 'anatomy', element: lazyPage(AnatomyPage) },
+          { path: 'pathway', element: lazyPage(SixYearPathwayPage) },
+          { path: 'visual-atlas', element: lazyPage(VisualAtlasPage) },
+          { path: 'clinical-skills', element: lazyPage(ClinicalSkillsPage) },
+          { path: 'medical-tools', element: lazyPage(MedicalToolsPage) },
           {
             path: 'settings',
             element: lazyPage(SettingsPage),

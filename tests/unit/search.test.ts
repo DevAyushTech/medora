@@ -13,6 +13,7 @@ vi.mock('../../src/lib/data/notesProjects', () => ({
 }))
 
 import {
+  fetchPubMedAbstract,
   searchBookshelf,
   searchPubMed,
   searchMyWorkspace,
@@ -155,11 +156,35 @@ describe('MEDORA search', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(results[0]).toMatchObject({
+      pmid: '123456',
       title: 'Anatomy of the brachial plexus',
       year: '2025',
       freeFullText: true,
       href: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC123456/',
     })
+    vi.unstubAllGlobals()
+  })
+
+  it('fetches a selected PubMed abstract for source-grounded tutor context', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      text: async () =>
+        '<PubmedArticleSet><PubmedArticle><MedlineCitation><Article><ArticleTitle>Cardiac action potential</ArticleTitle><Abstract><AbstractText Label="BACKGROUND">The cardiac action potential differs between pacemaker and contractile cells.</AbstractText><AbstractText>Ion channels shape each phase.</AbstractText></Abstract></Article></MedlineCitation></PubmedArticle></PubmedArticleSet>',
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const source = await fetchPubMedAbstract('123456')
+
+    expect(source).toMatchObject({
+      pmid: '123456',
+      title: 'Cardiac action potential',
+      text: 'BACKGROUND: The cardiac action potential differs between pacemaker and contractile cells.\n\nIon channels shape each phase.',
+      url: 'https://pubmed.ncbi.nlm.nih.gov/123456/',
+    })
+    expect(fetchMock).toHaveBeenCalledOnce()
+    await expect(fetchPubMedAbstract('not-a-pmid')).rejects.toThrow(
+      /identifier is invalid/i,
+    )
     vi.unstubAllGlobals()
   })
 

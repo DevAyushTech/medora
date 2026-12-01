@@ -22,14 +22,14 @@
 | Revision                              | Flashcards and spaced review                                                                                                           | Implemented                                                           |
 | Assessment                            | Quizzes, explanations, attempts and results                                                                                            | Implemented                                                           |
 | AI Tutor                              | English-first explanations, structured practice generation, Groq/OpenRouter fallback, quota accounting and educational safety boundary | Implemented                                                           |
-| Unified search                        | Search across personal study records and public medical literature                                                                     | Added in this release; validate against hosted account                |
-| Medical library                       | Curated open textbook and authoritative reference catalogue                                                                            | Added in this release; full-text reader/ingestion not yet implemented |
-| 3D anatomy                            | Native interactive atlas: 2,827 selectable structures across 7 layers; search, selection, isolate/show, rotate, pan and zoom           | First release implemented; adult male reference model only            |
-| Histology / pathology atlas           | No dedicated slide atlas                                                                                                               | Not implemented                                                       |
-| Clinical skills / OSCE                | No dedicated structured skills and station library                                                                                     | Not implemented                                                       |
-| Medical calculators / reference tools | No dedicated validated reference tool suite                                                                                            | Not implemented                                                       |
-| Offline-first / installable PWA       | Not verified as a complete offline learning experience                                                                                 | Not implemented / requires audit                                      |
-| Six-year authored content             | No complete, verified, six-year lecture set                                                                                            | Not implemented                                                       |
+| Unified search                        | My MEDORA private workspace search, PubMed research, NCBI Bookshelf book/chapter search, plus in-browser full-text search within opened private PDFs | Implemented locally; validate against hosted account                  |
+| Medical library                       | Curated ChuvSU, OpenStax, NCBI Bookshelf, PubMed, WHO, Histology Guide and NUS Pathweb resources; publisher content embedded where allowed | Implemented as curated/embedded sources; not a complete local ebook archive |
+| 3D anatomy                            | Native adult male atlas: 2,827 structures across 7 layers; embedded adult female Human Atlas reference; muscle OIA search handoff to Bookshelf | Male native viewer and female embedded atlas implemented; paediatric 3D model blocked |
+| Histology / pathology / physiology / microbiology visual library | Embedded Histology Guide and NUS Pathweb; OpenStax A&P and Microbiology visual chapters | Implemented using external teaching sources; network/institution access may vary |
+| Clinical skills / OSCE                | Nine structured practice stations with checklists, safety reminders and references                                                     | Implemented as non-official practice drafts; educator review required |
+| Medical calculators / reference tools | BMI (adult), Mosteller BSA, MAP, pulse pressure and albumin-corrected anion gap with units/formulas/validation                           | Implemented for education; not a clinical decision tool               |
+| Offline-first / installable PWA       | Installable manifest, service worker, app-shell caching and on-demand caching of public anatomy assets; private API/data never cached  | Partial offline support; authenticated study data requires network    |
+| Six-year authored content             | Six navigable supplementary year pathways with modules and official ChuvSU source links; official subject catalogue remains separate | Roadmap implemented; complete year/semester-aligned lecture library not verified |
 
 ### Important content distinction
 
@@ -53,7 +53,7 @@ The interface should explain unfamiliar controls in ordinary language, show a cl
 
 ## 3. Unified search specification
 
-The Search area has three explicit modes:
+The Search area has three explicit modes, and private PDF full-text search is available inside the document reader:
 
 - **My MEDORA:** signed-in user's subjects, topics, first-year study guides, notes, project descriptions, project documents and uploaded file names. Private content stays in the user's Supabase/RLS-protected workspace.
 - **Medical research:** a deliberate user-initiated search against NCBI PubMed using the public E-utilities API. The search phrase is sent to NCBI; personal notes/files are not sent.
@@ -62,11 +62,11 @@ The Search area has three explicit modes:
 Next improvements:
 
 - Add filters for subject, resource type, year, body system and open-access status.
-- Index PDF text only after a secure, private extraction pipeline exists; never claim file contents are searched when only file names are indexed.
+- The private PDF reader uses PDF.js in the browser to search the opened document's embedded text and return page/snippet matches. Scanned PDFs without a text layer still require OCR; uploaded file contents are not globally indexed.
 - Add OpenStax book search and official university material discovery.
 - Add saved searches, bookmarks, recent topics and search history with user-controlled retention.
 - Connect search results to "Explain simply", "Make notes", "Create flashcards", "Build a quiz" and "Add to study plan" actions.
-- Add a server-side retrieval layer for AI answers, with source excerpts and citations. Do not send private workspace content to third parties without an explicit, understandable consent boundary.
+- AI Tutor can search PubMed and attach a selected article abstract as source [S1]. The search phrase goes to NCBI; the abstract is sent to the configured tutor only when the student submits a prompt. It does not claim to have read the full article. A broader licensed-content RAG layer remains future work.
 - Add query rate limits, caching, timeout handling and provider failure tests.
 
 ## 4. Medical library and content rights
@@ -83,7 +83,7 @@ Do not upload or redistribute paid textbooks, pirated PDFs, publisher scans, or 
 
 ## 5. 3D anatomy atlas specification
 
-The first native MEDORA release is now implemented with Three.js and a commercial-safe Z-Anatomy model subset: 2,827 selectable structures across seven layers, lazy-loaded GLB assets, structure search, selection/highlighting, isolate/show layers, rotate, pan, zoom and reset camera. The model assets are under 25 MiB per file and the required CC BY-SA 4.0 attribution is included in public/anatomy.
+The native adult male MEDORA viewer is implemented with Three.js and a Z-Anatomy model subset: 2,827 selectable structures across seven layers, lazy-loaded GLB assets, structure search, selection/highlighting, isolate/show layers, rotate, pan, zoom and reset camera. The adult female Human Atlas reference is embedded as a separate external atlas, with its coverage limits disclosed. Muscle selections offer an in-app NCBI Bookshelf search for origin/insertion/action references. A paediatric full-body 3D model is still blocked because no suitable dataset with verified redistribution rights and complete coverage has been established. The native model assets are under 25 MiB per file and the required CC BY-SA 4.0 attribution is included in public/anatomy.
 
 This is a first learning atlas, not a complete clinical anatomy platform. The following remain required:
 
@@ -96,7 +96,7 @@ This is a first learning atlas, not a complete clinical anatomy platform. The fo
 - English and Latin labels; Russian glossary support where reliable.
 - Search by common name, Latin name, region and system.
 - Display origin, insertion, action, innervation, blood supply and relations only where the source dataset supports those fields.
-- Male/female model availability must be stated honestly; do not imply full coverage if a dataset only models one sex.
+- Adult male native and adult female embedded reference options are available. Female coverage differs and is incomplete; paediatric 3D coverage is not available yet. Do not imply full coverage if a dataset only models one sex.
 - Include accessibility alternatives: searchable structure lists, text descriptions and keyboard controls.
 - Provide a low-bandwidth mode and lazy-load model regions.
 
@@ -115,25 +115,25 @@ Do not use a non-commercial-only dataset in a project intended for commercial us
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Medical HQ                 | Today's tasks, progress, next revision, upcoming exams, recent learning and quick actions                           |
 | Curriculum                 | Year/semester/subject/topic navigation; official vs supplemental content labels                                     |
-| Medical library            | Open textbooks, official RPDs, reference books, bookmarks, reader and citations                                     |
+| Medical library            | Open textbooks, official RPDs, reference books, embedded visual resources, bookmarks, private PDF reader and citations |
 | Notes                      | Nested folders, rich editor, autosave, tags, links to topics, highlights, attachments and export                    |
 | Projects                   | Separate project workspaces, templates, literature review, references, drafts, attachments and final submission     |
 | Study plan                 | Exam-aware planner, realistic daily workload, spaced revision, rescheduling and completion tracking                 |
 | 3D Anatomy                 | Full-body interactive atlas, systems/layers, structure search, labels and self-testing                              |
-| Histology                  | Slide viewer, tissue/organ atlas, labelled and unlabelled practice                                                  |
-| Physiology                 | Mechanism diagrams, interactive graphs/simulations and concept checks                                               |
+| Histology                  | Embedded virtual slide viewer, tissue/organ atlas, labelled and unlabelled practice                                 |
+| Physiology                 | Embedded OpenStax diagrams and chapter resources; original interactive graphs/simulations remain future work       |
 | Biochemistry               | Pathways, reaction maps, enzyme and metabolism revision                                                             |
 | Medical Biology / Genetics | Cell biology, molecular genetics, inheritance, embryology and parasitology                                          |
-| Microbiology / Immunology  | Organism profiles, morphology, staining, virulence, host response and revision                                      |
+| Microbiology / Immunology  | Embedded OpenStax microbiology visual chapters; curated organism profiles and lab simulations remain future work    |
 | Pathology                  | General/systemic pathology concepts, gross/histology images and case-based learning                                 |
 | Pharmacology               | Educational drug-class reference, mechanisms, adverse-effect concepts and source dates; no personalised prescribing |
-| Clinical skills            | History-taking frameworks, examination sequences, OSCE stations, consent and safety                                 |
+| Clinical skills            | History-taking frameworks, examination sequences, nine OSCE practice stations, consent and safety                  |
 | Diagnostics                | ECG, imaging, laboratory-method learning and interpretation exercises with context                                  |
 | Medical terminology        | English/Latin/Russian glossary, pronunciation and word-building                                                     |
 | Practice centre            | MCQs, flashcards, viva, short-answer, OSPE/OSCE and weak-topic revision                                             |
 | AI Tutor                   | Beginner explanation, teach-back, Socratic prompts, summaries, source-grounded answers and language support         |
 | Personalisation            | Year, university, language, available hours, exam dates, strengths and weak areas                                   |
-| Offline                    | Installable app, cached syllabus/notes/bookmarks and safe sync conflict handling                                    |
+| Offline                    | Installable app shell and cached public anatomy assets; private notes, PDFs and account data are not cached yet     |
 | Settings / privacy         | Data export, account deletion process, privacy controls, accessibility and notification settings                    |
 
 ## 7. Delivery sequence

@@ -1,0 +1,22 @@
+{
+  "id": "/",
+  "name": "MEDORA — Medical Study Workspace",
+  "short_name": "MEDORA",
+  "description": "A private, integrated medical learning workspace.",
+  "lang": "en",
+  "start_url": "/login",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7f5ef",
+  "theme_color": "#243b43",
+  "categories": ["education", "medical"],
+  "icons": [
+    {
+      "src": "/icons/medora-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

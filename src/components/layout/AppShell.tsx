@@ -6,6 +6,11 @@ import {
   ClipboardCheck,
   FolderKanban,
   NotebookPen,
+  GraduationCap,
+  Microscope,
+  Stethoscope,
+  Calculator,
+  Download,
   LogOut,
   LibraryBig,
   Search,
@@ -39,8 +44,10 @@ const navigationGroups: Array<{ label: string; items: NavigationItem[] }> = [
   {
     label: 'Learn',
     items: [
+      { label: 'Six-year pathway', to: '/app/pathway', icon: GraduationCap },
       { label: 'Curriculum', to: '/app/curriculum', icon: BookOpen },
       { label: 'Medical library', to: '/app/library', icon: LibraryBig },
+      { label: 'Histology & pathology', to: '/app/visual-atlas', icon: Microscope },
       { label: '3D Anatomy', to: '/app/anatomy', icon: Bone },
       { label: 'Study plan', to: '/app/study-plan', icon: CalendarDays },
     ],
@@ -51,6 +58,12 @@ const navigationGroups: Array<{ label: string; items: NavigationItem[] }> = [
       { label: 'Flashcards', to: '/app/flashcards', icon: BrainCircuit },
       { label: 'Review today', to: '/app/flashcards/review', icon: ClipboardCheck },
       { label: 'Quizzes', to: '/app/quizzes', icon: ClipboardCheck },
+      {
+        label: 'Clinical skills & OSCE',
+        to: '/app/clinical-skills',
+        icon: Stethoscope,
+      },
+      { label: 'Medical calculators', to: '/app/medical-tools', icon: Calculator },
     ],
   },
   {
@@ -111,7 +124,13 @@ function NavigationList({ onNavigate }: { onNavigate?: () => void }) {
   )
 }
 
+type InstallPromptEvent = Event & {
+  prompt: () => Promise<void>
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>
+}
+
 export function AppShell() {
+  const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null)
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false)
@@ -121,6 +140,22 @@ export function AppShell() {
   useEffect(() => {
     queueMicrotask(() => mainRef.current?.focus())
   }, [location.pathname, location.search])
+
+  useEffect(() => {
+    const handleInstallPrompt = (event: Event) => {
+      event.preventDefault()
+      setInstallPrompt(event as InstallPromptEvent)
+    }
+    window.addEventListener('beforeinstallprompt', handleInstallPrompt)
+    return () => window.removeEventListener('beforeinstallprompt', handleInstallPrompt)
+  }, [])
+
+  async function installApp() {
+    if (!installPrompt) return
+    await installPrompt.prompt()
+    await installPrompt.userChoice
+    setInstallPrompt(null)
+  }
 
   async function signOut() {
     setError('')
@@ -150,6 +185,15 @@ export function AppShell() {
         <div className="mt-5 rounded-2xl border border-muted-teal/20 bg-white/70 p-4 text-xs leading-relaxed text-ink-muted">
           <p className="font-semibold text-clinical-navy">Private workspace</p>
           <p className="mt-1">Your private medical study and revision workspace.</p>
+          {installPrompt ? (
+            <Button
+              className="mt-3 w-full justify-center"
+              onClick={() => void installApp()}
+              variant="secondary"
+            >
+              <Download className="size-4" /> Install MEDORA
+            </Button>
+          ) : null}
           <Button
             className="mt-3 w-full justify-center"
             disabled={pending}
@@ -189,6 +233,15 @@ export function AppShell() {
             <div className="mt-4 border-t border-ink/10 pt-4" id="mobile-navigation">
               <NavigationList onNavigate={() => setMobileNavigationOpen(false)} />
               <div className="mt-6 border-t border-ink/10 pt-4">
+                {installPrompt ? (
+                  <Button
+                    className="mb-2 w-full justify-center"
+                    onClick={() => void installApp()}
+                    variant="secondary"
+                  >
+                    <Download className="size-4" /> Install MEDORA
+                  </Button>
+                ) : null}
                 <Button
                   className="w-full justify-center"
                   disabled={pending}

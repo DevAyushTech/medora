@@ -23,11 +23,19 @@ export type WorkspaceSearchResult = {
 
 export type ResearchSearchResult = {
   id: string
+  pmid: string
   title: string
   detail: string
   year: string
   freeFullText: boolean
   href: string
+}
+
+export type PubMedSource = {
+  pmid: string
+  title: string
+  text: string
+  url: string
 }
 
 function normalize(value: string) {
@@ -288,6 +296,7 @@ export async function searchPubMed(
     return [
       {
         id: `pubmed:${id}`,
+        pmid: id,
         title: summary.title?.replace(/<[^>]*>/g, '') || 'Untitled publication',
         detail: [authors, summary.fulljournalname, doi ? `DOI: ${doi}` : '']
           .filter(Boolean)
@@ -298,6 +307,49 @@ export async function searchPubMed(
       },
     ]
   })
+}
+
+export async function fetchPubMedAbstract(
+  pmid: string,
+  signal?: AbortSignal,
+): Promise<PubMedSource> {
+  if (!/^\d+$/.test(pmid)) throw new Error('This PubMed record identifier is invalid.')
+  const params = new URLSearchParams({
+    db: 'pubmed',
+    id: pmid,
+    retmode: 'xml',
+  })
+  const response = await fetch(
+    `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?${params.toString()}`,
+    {
+      headers: { Accept: 'application/xml' },
+      signal: signal ?? AbortSignal.timeout(15000),
+    },
+  )
+  if (!response.ok) throw new Error('The PubMed abstract could not be loaded.')
+  const xml = await response.text()
+  const parsed = new DOMParser().parseFromString(xml, 'application/xml')
+  if (parsed.querySelector('parsererror')) {
+    throw new Error('PubMed returned an unreadable abstract.')
+  }
+  const article = parsed.querySelector('PubmedArticle')
+  if (!article) throw new Error('No PubMed article was found for this record.')
+  const title = article.querySelector('ArticleTitle')?.textContent?.trim()
+  const abstract = Array.from(article.getElementsByTagName('AbstractText'))
+    .map((node) => {
+      const label = node.getAttribute('Label')
+      const text = node.textContent?.replace(/\s+/g, ' ').trim() ?? ''
+      return text ? `${label ? `${label}: ` : ''}${text}` : ''
+    })
+    .filter(Boolean)
+    .join('\n\n')
+  if (!abstract) throw new Error('This PubMed record does not provide an abstract.')
+  return {
+    pmid,
+    title: title || `PubMed record ${pmid}`,
+    text: abstract.slice(0, 12000),
+    url: `https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(pmid)}/`,
+  }
 }
 
 type BookshelfSearchResponse = {

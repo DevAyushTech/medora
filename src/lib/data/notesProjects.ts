@@ -47,6 +47,7 @@ const RESUMABLE_UPLOAD_THRESHOLD = 6 * 1024 * 1024
 
 const fileTypes: Record<string, { mime: string; extensions: string[] }> = {
   pdf: { mime: 'application/pdf', extensions: ['pdf'] },
+  epub: { mime: 'application/epub+zip', extensions: ['epub'] },
   doc: { mime: 'application/msword', extensions: ['doc'] },
   docx: {
     mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',

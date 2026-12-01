@@ -6,6 +6,7 @@ import {
   LoaderCircle,
   MessageCircleQuestion,
   RotateCcw,
+  Search,
   Send,
   ShieldAlert,
   Sparkles,
@@ -13,7 +14,7 @@ import {
   X,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 
 import { Button } from '../../components/ui/Button'
 import { Card, CardContent, CardHeader } from '../../components/ui/Card'
@@ -31,6 +32,11 @@ import {
   TutorRequestError,
 } from '../../lib/data/tutor'
 import { classifyTutorInput } from './safety'
+import {
+  fetchPubMedAbstract,
+  searchPubMed,
+  type ResearchSearchResult,
+} from '../../lib/data/search'
 import type {
   DraftFlashcard,
   TutorContext,
@@ -207,6 +213,7 @@ function DraftCardReviewPanel({
 
 export function TutorPage() {
   const workspace = useStudyWorkspace()
+  const location = useLocation()
   const [searchParams] = useSearchParams()
   const [context, setContext] = useState<TutorContext>(defaultContext)
   const [operation, setOperation] = useState<TutorOperation>('chat')
@@ -224,6 +231,14 @@ export function TutorPage() {
   >('unverified')
   const [draftCards, setDraftCards] = useState<DraftCardReview[]>([])
   const [savingCards, setSavingCards] = useState(false)
+  const [libraryQuery, setLibraryQuery] = useState('')
+  const [libraryResults, setLibraryResults] = useState<ResearchSearchResult[]>([])
+  const [libraryLoading, setLibraryLoading] = useState(false)
+  const [libraryError, setLibraryError] = useState('')
+  const [attachedSource, setAttachedSource] = useState<{
+    title: string
+    url: string | null
+  } | null>(null)
   const [artifactError, setArtifactError] = useState('')
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false)
   const [revealedQuestions, setRevealedQuestions] = useState<Record<string, boolean>>(
@@ -234,7 +249,20 @@ export function TutorPage() {
   const appliedQueryContext = useRef<string | null>(null)
 
   useEffect(() => {
-    const queryContextKey = searchParams.toString()
+    const routeState =
+      location.state && typeof location.state === 'object'
+        ? (location.state as Record<string, unknown>)
+        : {}
+    const queryContextKey = [
+      searchParams.toString(),
+      routeState.sourceTitle,
+      routeState.sourceText,
+      routeState.sourceUrl,
+      routeState.prompt,
+      routeState.operation,
+    ]
+      .map((value) => (typeof value === 'string' ? value : ''))
+      .join('|')
     if (!workspace.data || appliedQueryContext.current === queryContextKey) return
     const requestedSubjectId = searchParams.get('subjectId') ?? ''
     const requestedTopicId = searchParams.get('topicId') ?? ''
@@ -247,7 +275,36 @@ export function TutorPage() {
         item.id === requestedTopicId &&
         (!subject || item.subject_id === subject.id),
     )
-    const requestedOperation = searchParams.get('operation')
+    const requestedSourceText = (
+      typeof routeState.sourceText === 'string'
+        ? routeState.sourceText
+        : searchParams.get('sourceText') ?? ''
+    ).slice(0, 8000)
+    const requestedSourceTitle = (
+      typeof routeState.sourceTitle === 'string'
+        ? routeState.sourceTitle
+        : searchParams.get('sourceTitle') ?? ''
+    ).slice(0, 160)
+    const requestedSourceUrl =
+      typeof routeState.sourceUrl === 'string'
+        ? routeState.sourceUrl
+        : searchParams.get('sourceUrl') ?? ''
+    const requestedPrompt = (
+      typeof routeState.prompt === 'string'
+        ? routeState.prompt
+        : searchParams.get('prompt') ?? ''
+    ).slice(0, 1200)
+    let safeSourceUrl: string | null = null
+    try {
+      const parsedSourceUrl = new URL(requestedSourceUrl)
+      if (parsedSourceUrl.protocol === 'https:') safeSourceUrl = parsedSourceUrl.href
+    } catch {
+      safeSourceUrl = null
+    }
+    const requestedOperation =
+      typeof routeState.operation === 'string'
+        ? routeState.operation
+        : searchParams.get('operation')
     const operation: TutorOperation =
       requestedOperation === 'practice_questions' ||
       requestedOperation === 'flashcards' ||
@@ -272,13 +329,25 @@ export function TutorPage() {
         topicId: topic?.id ?? null,
       }))
       setOperation(operation)
-      if (starterMessage) setMessage(starterMessage)
+      if (requestedSourceText) {
+        setContext((current) => ({
+          ...current,
+          sourceText: requestedSourceText,
+          sourceTitle: requestedSourceTitle || 'MEDORA learning-library reference',
+        }))
+        setAttachedSource({
+          title: requestedSourceTitle || 'MEDORA learning-library reference',
+          url: safeSourceUrl,
+        })
+      }
+      if (requestedPrompt) setMessage(requestedPrompt)
+      else if (starterMessage) setMessage(starterMessage)
       appliedQueryContext.current = queryContextKey
     })
     return () => {
       active = false
     }
-  }, [searchParams, workspace.data])
+  }, [location.state, searchParams, workspace.data])
 
   const selectedTopics = useMemo(
     () =>
@@ -301,6 +370,45 @@ export function TutorPage() {
 
   function updateContext(patch: Partial<TutorContext>) {
     setContext((current) => ({ ...current, ...patch }))
+  }
+
+  async function findLibrarySources() {
+    const query = libraryQuery.trim()
+    if (query.length < 2) {
+      setLibraryError('Enter at least two characters to search PubMed.')
+      return
+    }
+    setLibraryLoading(true)
+    setLibraryError('')
+    setLibraryResults([])
+    try {
+      setLibraryResults(await searchPubMed(query))
+    } catch (cause) {
+      setLibraryError(
+        cause instanceof Error ? cause.message : 'PubMed search is unavailable.',
+      )
+    } finally {
+      setLibraryLoading(false)
+    }
+  }
+
+  async function attachLibrarySource(result: ResearchSearchResult) {
+    setLibraryLoading(true)
+    setLibraryError('')
+    try {
+      const source = await fetchPubMedAbstract(result.pmid)
+      updateContext({
+        sourceText: source.text,
+        sourceTitle: `PubMed PMID ${source.pmid}: ${source.title.slice(0, 120)}`,
+      })
+      setAttachedSource({ title: source.title, url: source.url })
+    } catch (cause) {
+      setLibraryError(
+        cause instanceof Error ? cause.message : 'This abstract could not be attached.',
+      )
+    } finally {
+      setLibraryLoading(false)
+    }
   }
 
   function applyStarter(starter: (typeof starterPrompts)[number]) {
@@ -753,6 +861,118 @@ export function TutorPage() {
                   </p>
                 </CardHeader>
                 <CardContent className="space-y-4">
+                  <div className="rounded-2xl border border-border bg-warm-ivory/70 p-4">
+                    <div className="flex items-start gap-2">
+                      <BookOpen className="mt-0.5 size-4 shrink-0 text-muted-teal" />
+                      <div>
+                        <h3 className="text-sm font-semibold text-clinical-navy">
+                          Find a source in the medical library
+                        </h3>
+                        <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+                          Search PubMed, then choose an article to attach its abstract
+                          as source [S1]. Your search phrase goes to NCBI; the selected
+                          abstract is sent to the tutor only when you send your
+                          question.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="mt-3 space-y-2">
+                      <Input
+                        label="PubMed topic"
+                        onChange={(event) => setLibraryQuery(event.target.value)}
+                        placeholder="e.g. cardiac action potential"
+                        value={libraryQuery}
+                      />
+                      <Button
+                        className="w-full"
+                        disabled={libraryLoading}
+                        onClick={() => void findLibrarySources()}
+                        type="button"
+                        variant="secondary"
+                      >
+                        {libraryLoading ? (
+                          <LoaderCircle className="size-4 animate-spin" />
+                        ) : (
+                          <Search className="size-4" />
+                        )}
+                        Search PubMed
+                      </Button>
+                    </div>
+                    {libraryError ? (
+                      <p role="alert" className="mt-2 text-xs text-red-800">
+                        {libraryError}
+                      </p>
+                    ) : null}
+                    {libraryResults.length ? (
+                      <div className="mt-3 space-y-2">
+                        {libraryResults.map((result) => (
+                          <div
+                            key={result.id}
+                            className="rounded-xl border border-border bg-white p-3"
+                          >
+                            <p className="text-sm font-semibold leading-snug text-clinical-navy">
+                              {result.title}
+                            </p>
+                            <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+                              {result.detail} · {result.year}
+                            </p>
+                            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                              <a
+                                href={result.href}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-xs font-semibold text-muted-teal underline-offset-4 hover:underline"
+                              >
+                                View record · PMID {result.pmid}
+                              </a>
+                              <Button
+                                className="min-h-9 px-3 text-xs"
+                                disabled={libraryLoading}
+                                onClick={() => void attachLibrarySource(result)}
+                                type="button"
+                              >
+                                Attach abstract
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : null}
+                    {attachedSource ? (
+                      <div className="mt-3 flex items-start justify-between gap-2 rounded-xl border border-muted-teal/30 bg-soft-teal/40 p-3">
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-clinical-navy">
+                            Source attached as [S1]
+                          </p>
+                          {attachedSource.url ? (
+                            <a
+                              href={attachedSource.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="mt-1 block break-words text-xs text-muted-teal underline-offset-4 hover:underline"
+                            >
+                              {attachedSource.title}
+                            </a>
+                          ) : (
+                            <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+                              {attachedSource.title} · private library excerpt
+                            </p>
+                          )}
+                        </div>
+                        <Button
+                          className="min-h-8 px-2 text-xs"
+                          type="button"
+                          variant="ghost"
+                          onClick={() => {
+                            setAttachedSource(null)
+                            updateContext({ sourceText: '', sourceTitle: '' })
+                          }}
+                        >
+                          Remove
+                        </Button>
+                      </div>
+                    ) : null}
+                  </div>
                   <Select
                     label="Subject (optional)"
                     onChange={(event) =>
@@ -866,14 +1086,15 @@ export function TutorPage() {
                     label="Optional supplied study material"
                     hint="Preview it here before sending. Do not paste patient records or copyrighted material you do not have permission to use."
                     maxLength={12000}
-                    onChange={(event) =>
+                    onChange={(event) => {
                       updateContext({ sourceText: event.target.value })
-                    }
+                      setAttachedSource(null)
+                    }}
                     rows={5}
                     value={context.sourceText}
                   />
                   <Input
-                    hint="Optional label shown as context; it is not treated as a verified citation."
+                    hint="Optional label for text you paste manually. PubMed sources selected above are labelled automatically."
                     label="Source label (optional)"
                     maxLength={160}
                     onChange={(event) =>

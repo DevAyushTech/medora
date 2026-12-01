@@ -32,7 +32,7 @@ The first visit also seeds:
 - Existing notes without a folder are assigned to General Notes without changing their content.
 - Direct RPD URLs where the published plan provides them.
 
-Users can write/edit notes, create nested folders, and upload supported PDF, Office, image, text, MP3 audio, and archive files. The per-file size ceiling is 50 MiB. Files larger than 6 MiB use TUS chunked uploads with retry delays and progress feedback. File opening uses short-lived signed URLs; the Storage bucket remains private.
+Users can write/edit notes, create nested folders, and upload supported PDF, Office, image, text, MP3 audio, and archive files. The per-file size ceiling is 50 MiB. Files larger than 6 MiB use TUS chunked uploads with retry delays and progress feedback. File opening uses short-lived signed URLs; the Storage bucket remains private. Uploaded PDFs open in an in-app PDF.js reader with page navigation and browser-local full-text search over embedded text. Scanned PDFs still need OCR.
 
 ### Project workspaces
 
@@ -49,11 +49,11 @@ Each folder is seeded with an editable writing template. Project documents and f
 
 ### Search, medical library and 3D anatomy
 
-- MEDORA Search can search the signed-in user's subjects, curriculum topics, first-year study guides, notes, project descriptions, project documents and uploaded file names. PDF/Office file contents are not indexed; only uploaded file names are searched.
-- The separate PubMed Research and Books & Chapters modes use NCBI E-utilities for PubMed and NCBI Bookshelf. Only the phrase entered by the student is sent to NCBI; private notes, files and project content are not included. The browser-facing E-utilities endpoints were verified to return CORS headers.
-- The Medical Library is a curated catalogue of OpenStax textbooks, NCBI Bookshelf, PubMed, Europe PMC, WHO topic pages and ChuvSU's official programme plan. It links to publisher/host pages and does not copy copyrighted textbooks into MEDORA.
+- MEDORA Search can search the signed-in user's subjects, curriculum topics, first-year study guides, notes, project descriptions, project documents and uploaded file names. Global search does not index PDF/Office bodies; when a student opens a private PDF, the in-browser reader can search that document's embedded text locally without sending the query or file to an external search provider.
+- The separate PubMed Research and Books & Chapters modes use NCBI E-utilities for PubMed and NCBI Bookshelf. Only the phrase entered by the student is sent to NCBI; private notes, files and project content are not included. The AI Tutor can attach a selected PubMed abstract as source [S1]; the abstract is sent to the configured tutor only when the student submits a prompt. It does not claim to have read the full article. The browser-facing E-utilities endpoints were verified to return CORS headers.
+- The Medical Library includes curated OpenStax, NCBI Bookshelf, PubMed, Europe PMC, WHO and ChuvSU sources. The Visual Library embeds Histology Guide, NUS Pathweb and OpenStax Anatomy & Physiology/Microbiology chapters. These are publisher/host resources, not copied into MEDORA; access and licensing vary.
 - The 3D Anatomy page contains 2,827 selectable named structures across seven model layers: skeletal, joints/ligaments, muscular, cardiovascular, lymphatic, nervous, and organs/viscera. Layers are loaded on demand. The GLB assets are below Cloudflare Pages' 25 MiB per-file limit.
-- The first atlas is based on one adult male reference model. It is not a complete female or paediatric atlas, and not every structure yet has a reviewed learning description. Model attribution and CC BY-SA 4.0 obligations are included under public/anatomy.
+- The native atlas is based on one adult male reference model. An adult female Human Atlas reference is embedded as a separate external viewer; coverage is incomplete and differs from the native model. A paediatric full-body 3D model is not yet included because a suitable dataset with verified redistribution rights and complete coverage has not been established. Model attribution and CC BY-SA 4.0 obligations for the native assets are included under public/anatomy.
 
 ### Birthday Space
 
@@ -81,10 +81,10 @@ The public ChuvSU plan exposes discipline names, curriculum blocks, and links to
 - The full 90-subject programme index and per-subject folder paths.
 - Official reference notes and direct RPD links where published.
 - Curated first-year foundation topic paths and starter revision content.
-- A 3D anatomy atlas with 2,827 selectable structures across seven systems, based on one adult male reference model.
-- A curated medical library and opt-in PubMed/NCBI Bookshelf search. The library links to external publishers and biomedical repositories rather than copying all book content into MEDORA.
+- A native adult male 3D anatomy atlas with 2,827 selectable structures across seven systems, plus an embedded adult female Human Atlas reference. Female coverage differs and is incomplete; a paediatric full-body 3D model remains blocked.
+- A curated medical and visual library (OpenStax, NCBI Bookshelf, PubMed, WHO, Histology Guide, NUS Pathweb and ChuvSU) with opt-in PubMed/Bookshelf search. The library embeds or links to publisher/host content rather than copying copyrighted textbooks.
 
-It does **not** yet mirror every RPD PDF or provide a fully authored, internally stored A-to-Z lecture-note set for all 90 subjects and all six years. The library is not a complete offline ebook collection, PDF body-text search is not implemented, and the anatomy atlas is not a complete female/paediatric model or a substitute for histology/pathology atlases. The external official RPD documents remain the authoritative source for detailed course topics. The app must not claim otherwise.
+It does **not** yet mirror every RPD PDF or provide a fully authored, internally stored A-to-Z lecture-note set for all 90 subjects and all six years. The library is not a complete offline ebook collection. Global search does not index PDF bodies, but the in-app PDF reader can search embedded text locally after a private PDF is opened; scanned pages still need OCR. The anatomy atlas is not a complete female/paediatric model or a substitute for histology/pathology atlases. The external official RPD documents remain the authoritative source for detailed course topics. The app must not claim otherwise. MEDORA now provides a six-year supplementary pathway, not a verified cohort-specific six-year teaching plan. It also includes nine general OSCE practice checklists and five educational calculators; neither is an official ChuvSU marking scheme or a patient-care decision tool. The AI Tutor can attach a selected PubMed abstract as [S1]; it does not claim to have read the full paper. The installable PWA caches the app shell and public anatomy assets only; private notes, uploads, authentication data and account content remain network-dependent and are not cached.
 
 ## Verification
 

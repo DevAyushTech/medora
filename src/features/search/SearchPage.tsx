@@ -23,7 +23,10 @@ const examples = ['Brachial plexus', 'Cardiac cycle', 'Cell membrane', 'Histolog
 export function SearchPage() {
   const [searchParams] = useSearchParams()
   const [query, setQuery] = useState(searchParams.get('q') ?? '')
-  const [mode, setMode] = useState<SearchMode>('workspace')
+  const [mode, setMode] = useState<SearchMode>(() => {
+    const requested = searchParams.get('mode')
+    return requested === 'books' || requested === 'research' ? requested : 'workspace'
+  })
   const [workspaceResults, setWorkspaceResults] = useState<WorkspaceSearchResult[]>([])
   const [researchResults, setResearchResults] = useState<ResearchSearchResult[]>([])
   const [bookshelfResults, setBookshelfResults] = useState<BookshelfSearchResult[]>([])
