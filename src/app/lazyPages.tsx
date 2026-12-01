@@ -70,3 +70,18 @@ export const ProjectsPage = lazy(() =>
     default: module.ProjectsPage,
   })),
 )
+export const SearchPage = lazy(() =>
+  import('../features/search/SearchPage').then((module) => ({
+    default: module.SearchPage,
+  })),
+)
+export const LibraryPage = lazy(() =>
+  import('../features/library/LibraryPage').then((module) => ({
+    default: module.LibraryPage,
+  })),
+)
+export const AnatomyPage = lazy(() =>
+  import('../features/anatomy/AnatomyPage').then((module) => ({
+    default: module.AnatomyPage,
+  })),
+)

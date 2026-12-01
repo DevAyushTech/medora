@@ -10,17 +10,20 @@ import { RequireAuth } from '../features/auth/AuthBoundary'
 import { CallbackPage } from '../features/auth/CallbackPage'
 import { ResetPasswordPage, UpdatePasswordPage } from '../features/auth/PasswordPages'
 import {
+  AnatomyPage,
   CurriculumPage,
   DashboardPage,
   FlashcardsPage,
+  LibraryPage,
+  NotesPage,
+  ProjectsPage,
   QuizBuilderPage,
   QuizHistoryPage,
   QuizResultsPage,
   QuizTakePage,
   QuizzesPage,
-  NotesPage,
-  ProjectsPage,
   ReviewSessionPage,
+  SearchPage,
   SettingsPage,
   StudyPlanPage,
   TutorPage,
@@ -115,6 +118,9 @@ export const routes: RouteObject[] = [
           { path: 'ai-tutor', element: lazyPage(TutorPage) },
           { path: 'notes', element: lazyPage(NotesPage) },
           { path: 'projects', element: lazyPage(ProjectsPage) },
+          { path: 'search', element: lazyPage(SearchPage) },
+          { path: 'library', element: lazyPage(LibraryPage) },
+          { path: 'anatomy', element: lazyPage(AnatomyPage) },
           {
             path: 'settings',
             element: lazyPage(SettingsPage),

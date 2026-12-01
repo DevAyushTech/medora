@@ -7,7 +7,8 @@ repository contains the React/Vite application, Supabase authentication, typed d
 access, versioned schema migrations, RLS policies, a configurable curriculum
 workspace, task planner, data-derived dashboard, revision and quiz workspace, a full
 ChuvSU General Medicine programme index, private notes and file library, per-project
-workspaces, and an optional server-side AI tutor.
+workspaces, unified personal/PubMed/Bookshelf search, an interactive 3D anatomy atlas,
+a curated medical library, and an optional server-side AI tutor.
 
 The product visual and interaction language is documented in
 [`DESIGN_SYSTEM.md`](./DESIGN_SYSTEM.md). It defines the semantic color tokens,
@@ -184,6 +185,41 @@ Actions source watch checks the known subject titles and RPD links and opens a r
 issue if the source drifts; it never silently rewrites academic content. Run
 npm run curriculum:check to check the source manually. Course-specific lecture notes
 and clinical requirements must be taken from the current RPD and instructor material.
+
+## Stage 6.5 unified search, medical library and 3D anatomy
+
+The authenticated workspace now includes three search destinations:
+
+- **My MEDORA** searches the signed-in student's subjects, curriculum topics, first-year
+  guides, private notes, project descriptions, project documents, and uploaded file names.
+  Private workspace content stays behind Supabase authentication and RLS. PDF and Office
+  file body text is not indexed yet.
+- **PubMed research** searches biomedical publications through NCBI E-utilities.
+- **Books & chapters** searches the NCBI Bookshelf catalogue through NCBI E-utilities.
+  Only the query phrase is sent to NCBI; private notes, files and project content are
+  never included in these external requests. Reuse rights vary by publication.
+
+The Medical Library provides a curated set of OpenStax textbooks, NCBI Bookshelf,
+PubMed, Europe PMC, WHO topic pages and ChuvSU official programme links. It links to
+publisher/host pages; it does not redistribute copyrighted textbooks or claim that
+every resource is free to reuse.
+
+### Interactive 3D anatomy
+
+The native Three.js viewer currently provides 2,827 selectable named structures across
+seven lazily loaded model layers: skeletal, joints/ligaments, muscular, cardiovascular,
+lymphatic, nervous, and organs/viscera. Students can search English and available Latin
+names, select/highlight a structure, isolate it, show/hide systems, rotate, pan, zoom,
+and reset the camera.
+
+The bundled model is one adult male reference model, not a complete female or paediatric
+atlas. It is a learning aid, not a clinical decision-support tool. The Z-Anatomy assets
+and derived structure manifest are distributed under CC BY-SA 4.0; attribution,
+licence and model-scope notices are in public/anatomy/ASSET-CREDITS.md. The source
+manifest can be regenerated with node scripts/build-anatomy-manifest.mjs.
+
+The complete product scope, current gaps and next delivery phases are documented in
+docs/A_TO_Z_PRODUCT_AUDIT.md.
 
 ## Legacy birthday schema
 

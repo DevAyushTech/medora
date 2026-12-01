@@ -47,6 +47,14 @@ Each project has its own owner-scoped folder tree. New projects automatically re
 
 Each folder is seeded with an editable writing template. Project documents and files are linked by owner/project/folder constraints and are not shared across projects or accounts.
 
+### Search, medical library and 3D anatomy
+
+- MEDORA Search can search the signed-in user's subjects, curriculum topics, first-year study guides, notes, project descriptions, project documents and uploaded file names. PDF/Office file contents are not indexed; only uploaded file names are searched.
+- The separate PubMed Research and Books & Chapters modes use NCBI E-utilities for PubMed and NCBI Bookshelf. Only the phrase entered by the student is sent to NCBI; private notes, files and project content are not included. The browser-facing E-utilities endpoints were verified to return CORS headers.
+- The Medical Library is a curated catalogue of OpenStax textbooks, NCBI Bookshelf, PubMed, Europe PMC, WHO topic pages and ChuvSU's official programme plan. It links to publisher/host pages and does not copy copyrighted textbooks into MEDORA.
+- The 3D Anatomy page contains 2,827 selectable named structures across seven model layers: skeletal, joints/ligaments, muscular, cardiovascular, lymphatic, nervous, and organs/viscera. Layers are loaded on demand. The GLB assets are below Cloudflare Pages' 25 MiB per-file limit.
+- The first atlas is based on one adult male reference model. It is not a complete female or paediatric atlas, and not every structure yet has a reviewed learning description. Model attribution and CC BY-SA 4.0 obligations are included under public/anatomy.
+
 ### Birthday Space
 
 Birthday Space has been removed from application routes, navigation, and client feature code. Historical database migrations, tables, and release-gated policies are retained to avoid destroying previously stored private records. No birthday data is shown in the current app.
@@ -73,8 +81,10 @@ The public ChuvSU plan exposes discipline names, curriculum blocks, and links to
 - The full 90-subject programme index and per-subject folder paths.
 - Official reference notes and direct RPD links where published.
 - Curated first-year foundation topic paths and starter revision content.
+- A 3D anatomy atlas with 2,827 selectable structures across seven systems, based on one adult male reference model.
+- A curated medical library and opt-in PubMed/NCBI Bookshelf search. The library links to external publishers and biomedical repositories rather than copying all book content into MEDORA.
 
-It does **not** yet mirror every RPD PDF or provide a fully authored, internally stored A-to-Z lecture-note set for all 90 subjects and all six years. The external official RPD documents remain the authoritative source for those detailed course topics. The app must not claim otherwise.
+It does **not** yet mirror every RPD PDF or provide a fully authored, internally stored A-to-Z lecture-note set for all 90 subjects and all six years. The library is not a complete offline ebook collection, PDF body-text search is not implemented, and the anatomy atlas is not a complete female/paediatric model or a substitute for histology/pathology atlases. The external official RPD documents remain the authoritative source for detailed course topics. The app must not claim otherwise.
 
 ## Verification
 
@@ -84,14 +94,15 @@ Latest local verification on the connected desktop:
 
 - `npm run typecheck` — passed.
 - `npm run lint` — passed.
-- `npm test -- --run` — 95 tests passed across 20 files.
+- `npm test -- --run` — 108 tests passed across 24 files.
 - `npm run test:db` — 4 PostgreSQL/RLS suites passed.
-- `npm run build` — passed; the main JavaScript chunk is 651.79 kB before gzip (190.15 kB gzipped), a non-blocking warning.
+- `npm run build` — passed; the main JavaScript chunk is 653.41 kB before gzip (190.77 kB gzipped), and the lazy-loaded anatomy viewer chunk is 658.61 kB (165.74 kB gzipped); both trigger non-blocking Vite chunk-size warnings.
+- Local Vite preview smoke test — `/anatomy/structures.json`, skeletal/visceral GLB models, and the Draco WASM decoder all returned HTTP 200; the manifest reported 2,827 structures across seven systems. The actual WebGL rendering/click interaction still needs a manual browser check on desktop and mobile.
 - `npm run format:check` — passed after formatting all reported files.
 - `npm audit --audit-level=high` — 0 vulnerabilities.
 - `git diff --check` — passed.
 
-The production build currently emits a non-blocking chunk-size warning: the main JavaScript chunk is 651.79 kB before gzip (190.15 kB gzipped). Feature pages and the notes/projects service are already lazy-loaded into separate chunks; further vendor splitting can be evaluated without changing runtime order.
+The production build currently emits non-blocking chunk-size warnings: the main JavaScript chunk is 653.41 kB before gzip (190.77 kB gzipped), and the lazy-loaded anatomy viewer chunk is 658.61 kB before gzip (165.74 kB gzipped). The anatomy viewer is lazy-loaded, so Three.js is not part of the initial route chunk. Further vendor splitting can be evaluated without changing runtime order.
 
 The desktop runtime is Node.js 24.11.0, below the repository's pinned Node.js 24.15.0 requirement, so npm emitted engine warnings during local install. CI is configured to use .nvmrc. The local `curriculum:check` network fetch timed out, so the first scheduled GitHub source-watch run remains pending.
 

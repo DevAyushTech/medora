@@ -1,11 +1,14 @@
 import {
   BookOpen,
+  Bone,
   BrainCircuit,
   CalendarDays,
   ClipboardCheck,
   FolderKanban,
   NotebookPen,
   LogOut,
+  LibraryBig,
+  Search,
   Menu,
   Settings,
   Sparkles,
@@ -37,6 +40,8 @@ const navigationGroups: Array<{ label: string; items: NavigationItem[] }> = [
     label: 'Learn',
     items: [
       { label: 'Curriculum', to: '/app/curriculum', icon: BookOpen },
+      { label: 'Medical library', to: '/app/library', icon: LibraryBig },
+      { label: '3D Anatomy', to: '/app/anatomy', icon: Bone },
       { label: 'Study plan', to: '/app/study-plan', icon: CalendarDays },
     ],
   },
@@ -57,7 +62,10 @@ const navigationGroups: Array<{ label: string; items: NavigationItem[] }> = [
   },
   {
     label: 'Tools',
-    items: [{ label: 'AI tutor', to: '/app/ai-tutor', icon: BrainCircuit }],
+    items: [
+      { label: 'Search', to: '/app/search', icon: Search },
+      { label: 'AI tutor', to: '/app/ai-tutor', icon: BrainCircuit },
+    ],
   },
   {
     label: 'Personal',

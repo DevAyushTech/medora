@@ -28,7 +28,9 @@ The current repository configuration is:
 - Frontend variables: `VITE_SUPABASE_URL` and
   `VITE_SUPABASE_PUBLISHABLE_KEY` only.
 
-Keep the existing Cloudflare Pages ↔ GitHub integration and environment variables; do not recreate or overwrite them. Verify the production branch is `main`, build command is `npm run build`, and output directory is `dist`. Do not add the Supabase service-role key, database password, AI provider key, or Edge Function secrets to Pages environment variables.
+Keep the existing Cloudflare Pages ↔ GitHub integration and environment variables; do not recreate or overwrite them. Verify the production branch is main, build command is npm run build, and output directory is dist. Do not add the Supabase service-role key, database password, AI provider key, or Edge Function secrets to Pages environment variables.
+
+The Search, Medical Library and 3D Anatomy additions require **no new Cloudflare environment variables**. PubMed and NCBI Bookshelf search use public NCBI E-utilities endpoints; the student's query is sent to NCBI, never their private notes or files. The anatomy viewer's static assets are bundled under public/anatomy (about 20.48 MB total; each GLB model is below 25 MiB). After deployment, verify /anatomy/structures.json, /anatomy/models/skeletal.glb, and /anatomy/draco/draco_decoder.wasm return HTTP 200. The full model bundle must be present in the Pages build output.
 
 `public/_headers` is copied into `dist` and supplies the production browser security
 headers. It permits only same-origin scripts, the configured Supabase HTTPS/WebSocket
