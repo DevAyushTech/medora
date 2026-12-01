@@ -3,8 +3,6 @@ import {
   BrainCircuit,
   CalendarDays,
   ClipboardCheck,
-  FileText,
-  Gift,
   LogOut,
   Menu,
   Settings,
@@ -54,11 +52,7 @@ const navigationGroups: Array<{ label: string; items: NavigationItem[] }> = [
   },
   {
     label: 'Personal',
-    items: [
-      { label: 'Birthday space', to: '/app/birthday', icon: Gift },
-      { label: 'Settings', to: '/app/settings', icon: Settings },
-      { label: 'Notes · coming soon', to: '/app/notes', icon: FileText, planned: true },
-    ],
+    items: [{ label: 'Settings', to: '/app/settings', icon: Settings }],
   },
 ]
 
@@ -138,7 +132,7 @@ export function AppShell() {
         </div>
         <div className="mt-5 rounded-2xl border border-muted-teal/20 bg-white/70 p-4 text-xs leading-relaxed text-ink-muted">
           <p className="font-semibold text-clinical-navy">Private workspace</p>
-          <p className="mt-1">Your study, revision, and private birthday tools.</p>
+          <p className="mt-1">Your private medical study and revision workspace.</p>
           <Button
             className="mt-3 w-full justify-center"
             disabled={pending}

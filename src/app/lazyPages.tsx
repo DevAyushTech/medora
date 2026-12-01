@@ -55,11 +55,6 @@ export const QuizTakePage = lazy(() =>
     default: module.QuizTakePage,
   })),
 )
-export const BirthdayPage = lazy(() =>
-  import('../features/birthday/BirthdayPage').then((module) => ({
-    default: module.BirthdayPage,
-  })),
-)
 export const TutorPage = lazy(() =>
   import('../features/tutor/TutorPage').then((module) => ({
     default: module.TutorPage,

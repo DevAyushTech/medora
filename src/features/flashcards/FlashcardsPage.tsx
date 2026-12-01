@@ -581,7 +581,7 @@ export function FlashcardsPage() {
         <>
           <PageHeading
             compact
-            description="Make recall easier by turning your own course material into small, reviewable prompts."
+            description="Your first-year revision deck is already loaded. Review the ready-made cards or generate focused extras from any topic."
             eyebrow="Flashcard library"
             title="Remember what matters."
           />

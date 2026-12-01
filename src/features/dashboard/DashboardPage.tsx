@@ -94,10 +94,10 @@ export function DashboardPage() {
 
           <div className="mb-6 flex flex-wrap gap-3">
             <Link className={buttonClassName('primary')} to="/app/study-plan">
-              <Plus aria-hidden="true" className="size-4" /> Add a task
+              <Plus aria-hidden="true" className="size-4" /> View study plan
             </Link>
             <Link className={buttonClassName('secondary')} to="/app/curriculum">
-              <BookOpen aria-hidden="true" className="size-4" /> Add a subject
+              <BookOpen aria-hidden="true" className="size-4" /> Open curriculum
             </Link>
           </div>
 
@@ -108,8 +108,8 @@ export function DashboardPage() {
                   Set up your first subject <ArrowRight className="size-4" />
                 </Link>
               }
-              description="Start with the subjects you are actually studying. MEDORA will calculate your overview from the records you add."
-              title="Your study space is ready"
+              description="Your first-year General Medicine subjects and topic map are loaded automatically. Choose a topic to begin."
+              title="Your MBBS workspace is ready"
             />
           ) : (
             <>
@@ -141,7 +141,7 @@ export function DashboardPage() {
                   value={String(
                     data.subjects.filter((subject) => !subject.archived).length,
                   )}
-                  detail="custom curriculum"
+                  detail="preloaded Year 1 map"
                 />
               </div>
 
