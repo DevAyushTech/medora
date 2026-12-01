@@ -2,7 +2,7 @@
 
 ## Release status
 
-**Production deployment successful; release remains functionally limited by the documented content and access blockers.** The existing Cloudflare Pages project now serves the pushed GitHub `main` commit `3bcbde543abeaf7116c8a97cef1de2fee41c8b0b`. The production deployment ID is `df83b293-746c-4bb7-88bf-86b8b4198eed`, with successful queue, initialize, clone, build and deploy stages. The existing Supabase project remains in place and `medora-tutor` is deployed as version 16.
+**Cloudflare Pages deployment successful; the release remains functionally limited by the documented external and product blockers.** GitHub `main` commit `c3bac35af6ea04827386216146387bf110599d1b` is deployed as Pages deployment `d7702f51-3ea2-45e2-9595-212c7fde4e98`; queue, initialize, clone, build and deploy stages all succeeded. The live custom Pages domain serves the new bundle. Cloudflare production currently points to Supabase project `fqmngvqhakllosngfbkc`, whose Supabase project name is `medora-staging`; confirm this is the intended live data project before any environment migration. The existing database was not changed and `medora-tutor` remains version 16.
 
 This is an extension of the existing MEDORA repository, not a replacement application.
 
@@ -25,6 +25,8 @@ This is an extension of the existing MEDORA repository, not a replacement applic
 - Adult female reference atlas is available as an external embedded reference. It has different and incomplete structure coverage from the native atlas.
 - Nine OSCE/clinical-skills practice stations and five medical calculators.
 - PWA manifest and service worker. The app shell and previously fetched public learning assets can be used offline.
+- Current ChuvSU 2026-entry General Medicine programme, 2026/2027 Anatomy schedules and department-approved Anatomy exam-question references are now linked from the six-year pathway.
+- Paediatric anatomy research reference added: IT’IS THALIA (10-month infant computational model, 442 structures). This is not a redistributable browser-ready GLB atlas; the access/licence process remains a blocker.
 - MEDORA Tutor prompt updated to identify the ChuvSU context, distinguish supplementary learning from the official syllabus, and avoid fabricated curriculum claims. Supabase Edge Function `medora-tutor` is active at version 16 with JWT verification enabled.
 
 ## Six-year pathway coverage
@@ -87,18 +89,18 @@ The production build emits chunk-size warnings for the Notes, main application a
 
 - Hosted Supabase reports 13 migrations; no new migration was required for this release pass.
 - Local database/security suite passed all four tests, including private-table RLS, grants, owner isolation and immutable ownership checks.
-- Supabase Advisor still reports unindexed foreign-key warnings, unused-index warnings, and leaked-password protection disabled.
+- Current Supabase Issues report: leaked-password protection disabled (warning); 7 unindexed foreign keys and 14 unused-index notices (informational).
 - `tutor_requests` and `tutor_usage_daily` have RLS enabled without client-facing policies; they are intended to remain service-role-only. Do not add broad client policies to silence the warning.
 - The local database tests are not a substitute for a live two-account RLS test against real hosted user sessions.
 
 ## Blocked or incomplete requirements
 
-1. **Paediatric 3D anatomy:** no full-body paediatric anatomy model with verified redistribution rights has been integrated. A generic child-shaped model must not be presented as a medical anatomy atlas.
+1. **Native paediatric 3D anatomy:** THALIA is a credible infant computational research model, but its access/licence process is required and its files are not a ready-to-embed browser GLB anatomy atlas. No paediatric model has been redistributed or fabricated. A licensed, anatomically validated mesh export or explicit permission from the model owner is still required.
 2. **Female 3D anatomy:** currently an external reference atlas with different/incomplete coverage, not a native model equivalent to the adult atlas.
 3. **Official year/semester mapping:** the official catalogue and RPD links are present, but exact cohort-specific semester placement still needs the current university timetable/RPD verification.
 4. **Six-year verified content:** the supplementary pathway is navigable, but the application does not yet contain a complete faculty-verified set of detailed notes, short notes, lectures, practical manuals and exam banks for every topic across all six years.
-5. **Full offline workspace:** private user data, uploads, Notes/Projects edits and AI Tutor are not available offline; only the shell and cached public assets are verified.
-6. **Authenticated production anatomy test:** the deployed `/app/anatomy` route correctly enforces authentication and redirects to `/login` when no session exists. Production browser checks verified the login page, PWA manifest, active service worker, offline login shell and offline anatomy catalogue. All seven production GLB model files return HTTP 200 with valid glTF binary headers in desktop and mobile Edge WebGL2 contexts. Full 3D structure selection, muscle O/I/A, isolation and reset interactions were exercised in the local production-preview browser test at desktop and mobile sizes; a signed-in production 3D interaction test still requires a provisioned test account.
+5. **Full offline workspace:** private Notes/Projects records and uploads are not cached for offline editing/synchronisation. AI Tutor requires a network-backed Groq/OpenRouter provider; no on-device inference model is bundled. Only the app shell and cached public assets are verified offline. A true offline release needs a user-scoped IndexedDB cache/outbox, conflict-safe sync and either an installed local model or an explicitly queued-online tutor mode.
+6. **Authenticated production anatomy test:** production login, manifest, service worker, offline shell and public anatomy catalogue were checked. All seven GLB model files return HTTP 200 with valid glTF headers and WebGL2 support is present on desktop/mobile. The local production-preview 3D smoke test covers selection, muscle O/I/A, isolation and reset. The hosted Supabase project currently has one auth user; a read-only authenticated-role SQL simulation can see 91 subjects, 100 private notes and 457 note folders, while project tables are empty. This is not a real browser JWT/session test. A signed-in production anatomy test still requires the account owner to sign in through the live UI.
 7. **Supabase security setting:** leaked-password protection remains disabled and needs an administrator change in the Supabase dashboard.
 
 ## Database migrations and deployment
@@ -110,4 +112,4 @@ The production build emits chunk-size warnings for the Notes, main application a
 
 ## Final assessment
 
-The learning workspace, readers, visual library, clinical practice, calculators, anatomy atlas, muscle reference cards and PWA shell are deployed. The public login, PWA manifest, service worker, offline shell and public anatomy assets have been verified against production. The interactive 3D page and controls passed desktop/mobile browser checks on the local production preview; a signed-in production 3D test remains pending a provisioned test account. MEDORA is usable as a private study workspace, but it must not be described as a fully verified six-year medical curriculum or as complete paediatric anatomy/offline workspace until the blockers above are resolved.
+The learning workspace, readers, visual library, clinical practice, calculators, adult anatomy atlas, muscle reference cards and PWA shell are deployed. Current ChuvSU source references and the THALIA paediatric research reference have been added. MEDORA is not yet a complete native paediatric atlas, a faculty-verified six-year content library, a fully offline private workspace or a signed-in production-verified anatomy application. Those labels must remain blocked until the specific licensing, faculty review, offline sync/local inference and real account-session requirements above are satisfied.
