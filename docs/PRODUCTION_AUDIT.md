@@ -64,6 +64,7 @@ Birthday Space has been removed from application routes, navigation, and client 
 - Default project folders and starter documents are created by an RLS-tested database trigger.
 - Starter note/task/flashcard/quiz seeding uses stable identifiers and conflict-safe writes to reduce duplicate records across tabs.
 - The curriculum source watch is scheduled weekly and checks the published plan's known subject titles and direct RPD links. If a source entry disappears or the source is unavailable, it opens a review issue instead of silently inventing replacements. The local desktop's direct Node fetch timed out at 25 seconds during this audit; the first scheduled GitHub run remains pending.
+- The retired Birthday Space release-state RPC has been revoked from all client roles; historical birthday tables and release policies remain intact.
 
 ## Content limits that must remain explicit
 
@@ -79,15 +80,14 @@ It does **not** yet mirror every RPD PDF or provide a fully authored, internally
 
 The repository is pinned to Node.js 24.15.0 in .nvmrc and package.json engines. The connected desktop currently runs Node.js 24.11.0, so npm reports engine warnings; GitHub Actions uses the pinned 24.15.0 runtime. Upgrade the local runtime before using it as the production build environment.
 
-The latest local verification completed after a clean npm install:
+Latest local verification on the connected desktop:
 
-- `npm ci --ignore-scripts` — 287 packages installed; npm audit reported 0 vulnerabilities.
 - `npm run typecheck` — passed.
 - `npm run lint` — passed.
 - `npm test -- --run` — 95 tests passed across 20 files.
 - `npm run test:db` — 4 PostgreSQL/RLS suites passed.
-- `npm run build` — passed.
-- `npm run format:check` — passed.
+- `npm run build` — passed; the main JavaScript chunk is 651.79 kB before gzip (190.15 kB gzipped), a non-blocking warning.
+- `npm run format:check` — passed after formatting all reported files.
 - `npm audit --audit-level=high` — 0 vulnerabilities.
 - `git diff --check` — passed.
 
@@ -101,13 +101,13 @@ The separate `npm run test:security:required` suite must be run against a dispos
 
 ## Production blockers / external verification
 
-This repository audit cannot certify the live service without access to the target Supabase and Cloudflare projects. The connected Supabase account does not currently list a MEDORA project, so no hosted migration, Auth, PostgREST, Storage, or two-user security test has been performed. Only .env.example exists in the repository workspace; the required Supabase and Cloudflare environment variables are absent, and Wrangler, Supabase CLI, Docker, and psql are not installed here. The existing Cloudflare Pages deployment has not been verified or updated from this workspace. Before calling MEDORA production-ready:
+The connected Supabase project is `medora-staging` (`fqmngvqhakllosngfbkc`, Seoul). The Notes & Projects workspace migration and follow-up RPC permission migrations have been applied to that hosted database. Schema presence, RLS on all six new workspace tables, private bucket configuration, and migration history were checked. The public Cloudflare Pages login route at `https://medora-bt3.pages.dev/login` is reachable. Per the owner, the Cloudflare Pages environment variables were already configured; their values were not read or changed. This workspace has no authenticated Wrangler session or Cloudflare deployment connector, so the latest Pages deployment commit and authenticated in-app workflows could not be verified. Before calling MEDORA production-ready:
 
-1. Apply the migrations to a disposable Supabase project, then run the required two-user security suite.
-2. Verify Storage uploads, TUS retry behavior, signed URL expiry, and deletion against hosted Supabase Storage.
-3. Configure the production Supabase URL and publishable key in Cloudflare Pages; keep service-role and AI provider secrets server-side only.
-4. Deploy the Edge Function and test authenticated tutor requests, quota limits, provider failures, and safety boundaries with real configured provider credentials.
-5. Verify Cloudflare deployment, custom domain, HTTPS, Auth redirect allowlists, email delivery, backup/restore, and operational monitoring.
-6. Confirm the student's actual intake-year curriculum and current RPD documents with the university; do not infer semester ordering from the 2025 plan.
+1. Run the required two-user security suite against the hosted staging project and verify Storage uploads, TUS retries, signed URL expiry, and deletion against hosted Storage.
+2. Confirm Cloudflare Pages has deployed the latest `main` commit; the existing login URL is reachable, but the deployed commit has not been independently confirmed.
+3. Verify Auth redirect allowlists, password recovery email delivery, and enable Leaked Password Protection in Supabase Auth settings.
+4. Review the six remaining authenticated `SECURITY DEFINER` quiz/revision RPC warnings. Their definitions use an empty search path and enforce `auth.uid()` ownership, but the Advisor warnings remain until the functions are redesigned or intentionally accepted.
+5. Verify Edge Function secrets and authenticated tutor requests, quota limits, provider failures, and safety boundaries.
+6. Confirm backup/restore and operational monitoring, and verify the student's actual intake-year curriculum and current RPD documents with the university; do not infer semester ordering from the 2025 plan.
 
 No test suite can prove the absence of every bug. Production status should be claimed only after these external integration and release gates pass.

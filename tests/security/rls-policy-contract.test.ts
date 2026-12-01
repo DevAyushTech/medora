@@ -28,7 +28,7 @@ const tutorUsage = readFileSync(
 const workspace = readFileSync(
   resolve(
     process.cwd(),
-    'supabase/migrations/20261201160200_notes_projects_workspace.sql',
+    'supabase/migrations/20261201174341_notes_projects_workspace.sql',
   ),
   'utf8',
 )

@@ -1,10 +1,12 @@
 # MEDORA production deployment checklist
 
-This repository is a Vite SPA intended for Cloudflare Pages with Supabase Auth,
-PostgreSQL, and private Storage. The existing Pages URL was referenced in earlier work,
-but no new deployment has been performed from this workspace. The Cloudflare project
-identifier, Supabase project identifier, custom domain configuration, and production
-credentials are not available in the repository.
+This repository is a Vite SPA deployed to Cloudflare Pages with Supabase Auth,
+PostgreSQL, and private Storage. The existing login route is reachable at
+https://medora-bt3.pages.dev/login. The owner confirms the Pages environment variables
+were already configured. The latest Pages deployment commit has not been independently
+verified from this workspace; no Cloudflare credentials or authenticated Wrangler
+session are available here. The hosted Supabase staging project is `medora-staging`
+(`fqmngvqhakllosngfbkc`, Seoul).
 
 The current provider references reviewed for this checklist are:
 
@@ -26,10 +28,7 @@ The current repository configuration is:
 - Frontend variables: `VITE_SUPABASE_URL` and
   `VITE_SUPABASE_PUBLISHABLE_KEY` only.
 
-Cloudflare Pages should be connected to the private GitHub repository after the owner
-has reviewed branch protection, build logs, access roles, and billing settings. Do not
-add the Supabase service-role key, database password, AI provider key, or Edge Function
-secrets to Pages environment variables.
+Keep the existing Cloudflare Pages ↔ GitHub integration and environment variables; do not recreate or overwrite them. Verify the production branch is `main`, build command is `npm run build`, and output directory is `dist`. Do not add the Supabase service-role key, database password, AI provider key, or Edge Function secrets to Pages environment variables.
 
 `public/_headers` is copied into `dist` and supplies the production browser security
 headers. It permits only same-origin scripts, the configured Supabase HTTPS/WebSocket
