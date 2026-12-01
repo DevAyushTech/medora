@@ -24,6 +24,18 @@ const REQUEST_TWO = 'ffffffff-ffff-4fff-8fff-ffffffffffff'
 test('migrations, ownership, atomic reviews, answer privacy and historical scoring in PostgreSQL', async () => {
   const db = await testDatabase()
   try {
+    assert.equal(
+      (
+        await db.query(
+          "select has_function_privilege('authenticated','public.get_birthday_release_state()','EXECUTE') as allowed",
+        )
+      ).rows[0].allowed,
+      false,
+    )
+    // Re-grant only inside this disposable fixture to exercise historical release logic.
+    await db.exec(
+      'grant execute on function public.get_birthday_release_state() to authenticated',
+    )
     await db.exec(`insert into auth.users(id) values ('${A}'),('${B}');`)
     const asUser = async (id) =>
       db.exec(`reset role; set role authenticated; set request.jwt.claim.sub='${id}';`)

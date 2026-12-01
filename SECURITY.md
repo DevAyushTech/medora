@@ -27,6 +27,11 @@
   held behind owner-checked RPCs until submission.
 - Quiz scoring and answer snapshots are computed/stored in a server-side PostgreSQL
   transaction; the browser does not submit a score as authoritative data.
+- Privileged quiz and flashcard RPC implementations live in the non-exposed
+  `medora_private` schema. Public client-facing RPC wrappers are `SECURITY INVOKER`
+  with an empty search path; authenticated callers retain the same API contracts.
+- The retired Birthday Space release-state RPC is revoked from public, anon, and
+  authenticated roles; historical birthday tables and release policies remain intact.
 - Historical birthday release metadata remains readable only by its authenticated
   owner, while the release decision is computed by PostgreSQL from a trusted timestamp.
 - Recipient writes to legacy birthday settings and prepared letters remain revoked;

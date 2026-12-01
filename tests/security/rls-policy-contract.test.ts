@@ -32,6 +32,13 @@ const workspace = readFileSync(
   ),
   'utf8',
 )
+const rpcHardening = readFileSync(
+  resolve(
+    process.cwd(),
+    'supabase/migrations/20261201180755_move_owner_scoped_rpcs_to_private_schema.sql',
+  ),
+  'utf8',
+)
 
 const tables = [
   'profiles',
@@ -136,5 +143,21 @@ describe('RLS migration contract', () => {
     expect(workspace).toContain('file.storage_path = name')
     expect(workspace).not.toContain('drop policy if exists private_media_select_own')
     expect(workspace).toContain('file_size_limit = 52428800')
+  })
+
+  it('keeps authenticated quiz and revision RPCs invoker-only in the exposed schema', () => {
+    for (const name of [
+      'duplicate_quiz',
+      'get_quiz_attempt',
+      'record_flashcard_review',
+      'save_quiz_answers',
+      'start_quiz_attempt',
+      'submit_quiz_attempt',
+    ]) {
+      expect(rpcHardening).toContain(`alter function public.${name}`)
+      expect(rpcHardening).toContain(`create function public.${name}`)
+    }
+    expect(rpcHardening).toContain('set schema medora_private')
+    expect(rpcHardening).toContain('language sql security invoker set search_path =')
   })
 })

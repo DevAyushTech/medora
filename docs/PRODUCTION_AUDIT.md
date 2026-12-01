@@ -64,7 +64,7 @@ Birthday Space has been removed from application routes, navigation, and client 
 - Default project folders and starter documents are created by an RLS-tested database trigger.
 - Starter note/task/flashcard/quiz seeding uses stable identifiers and conflict-safe writes to reduce duplicate records across tabs.
 - The curriculum source watch is scheduled weekly and checks the published plan's known subject titles and direct RPD links. If a source entry disappears or the source is unavailable, it opens a review issue instead of silently inventing replacements. The local desktop's direct Node fetch timed out at 25 seconds during this audit; the first scheduled GitHub run remains pending.
-- The retired Birthday Space release-state RPC has been revoked from all client roles; historical birthday tables and release policies remain intact.
+- The retired Birthday Space release-state RPC has been revoked from all client roles; historical birthday tables and release policies remain intact. Six quiz/revision `SECURITY DEFINER` implementations were moved into the non-exposed `medora_private` schema behind public `SECURITY INVOKER` wrappers. Supabase Security Advisor now reports only Leaked Password Protection Disabled.
 
 ## Content limits that must remain explicit
 
@@ -105,8 +105,8 @@ The connected Supabase project is `medora-staging` (`fqmngvqhakllosngfbkc`, Seou
 
 1. Run the required two-user security suite against the hosted staging project and verify Storage uploads, TUS retries, signed URL expiry, and deletion against hosted Storage.
 2. Confirm Cloudflare Pages has deployed the latest `main` commit; the existing login URL is reachable, but the deployed commit has not been independently confirmed.
-3. Verify Auth redirect allowlists, password recovery email delivery, and enable Leaked Password Protection in Supabase Auth settings.
-4. Review the six remaining authenticated `SECURITY DEFINER` quiz/revision RPC warnings. Their definitions use an empty search path and enforce `auth.uid()` ownership, but the Advisor warnings remain until the functions are redesigned or intentionally accepted.
+3. Verify Auth redirect allowlists and password recovery email delivery.
+4. Enable Leaked Password Protection in Supabase Auth settings; this is the only remaining Security Advisor warning observed after moving privileged quiz/revision implementations into the non-exposed schema.
 5. Verify Edge Function secrets and authenticated tutor requests, quota limits, provider failures, and safety boundaries.
 6. Confirm backup/restore and operational monitoring, and verify the student's actual intake-year curriculum and current RPD documents with the university; do not infer semester ordering from the 2025 plan.
 
