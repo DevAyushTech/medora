@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { TutorFailure } from '../../supabase/functions/medora-tutor/errors'
 import { createTutorHandler } from '../../supabase/functions/medora-tutor/handler'
+import { systemInstruction } from '../../supabase/functions/medora-tutor/prompts'
 import {
   parseTutorResult,
   reservationFailure,
@@ -32,6 +33,14 @@ const flashcardRequest = {
 }
 
 describe('tutor runtime boundaries', () => {
+  it('uses clear English as the default tutor language while keeping Russian optional', () => {
+    expect(systemInstruction).toContain('Reply in clear academic English by default')
+    expect(systemInstruction).toContain(
+      'Do not add Russian translations unless requested',
+    )
+    expect(systemInstruction).toContain('Default to first-year MBBS level')
+  })
+
   it('accepts only validated generated artifacts and rejects non-object JSON', () => {
     expect(
       parseTutorResult(

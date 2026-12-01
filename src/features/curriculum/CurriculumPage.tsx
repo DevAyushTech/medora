@@ -39,11 +39,49 @@ import type { SubjectColor, TopicStatus } from '../../types/database'
 
 const suggestedSubjects = [
   'Anatomy',
-  'Histology and Cytology',
-  'Biochemistry',
-  'Biology',
+  'Histology and Embryology',
+  'Medical Biology',
+  'Medical Chemistry',
+  'Biophysics',
+  'Latin and Medical Terminology',
   'Physiology',
-  'Medical terminology',
+  'Biochemistry',
+]
+const firstYearStarterSubjects = [
+  {
+    name: 'Anatomy',
+    description:
+      'Human body structure, anatomical terminology, and regional relationships.',
+    color: 'sage' as SubjectColor,
+  },
+  {
+    name: 'Histology and Embryology',
+    description:
+      'Microscopic structure of tissues and the foundations of human development.',
+    color: 'teal' as SubjectColor,
+  },
+  {
+    name: 'Medical Biology',
+    description:
+      'Cell biology, genetics, and biological foundations relevant to medicine.',
+    color: 'navy' as SubjectColor,
+  },
+  {
+    name: 'Medical Chemistry',
+    description: 'Chemical principles and reactions used in the medical sciences.',
+    color: 'sand' as SubjectColor,
+  },
+  {
+    name: 'Biophysics',
+    description:
+      'Physical principles and measurement methods used in biological systems.',
+    color: 'plum' as SubjectColor,
+  },
+  {
+    name: 'Latin and Medical Terminology',
+    description: 'Latin roots, prefixes, suffixes, and standard medical vocabulary.',
+    color: 'sage' as SubjectColor,
+  },
 ]
 const blankSubject = { name: '', description: '', color: 'sage' as SubjectColor }
 
@@ -74,6 +112,7 @@ export function CurriculumPage() {
   const [editingSubjectId, setEditingSubjectId] = useState<string | null>(null)
   const [subjectForm, setSubjectForm] = useState(blankSubject)
   const [subjectError, setSubjectError] = useState('')
+  const [curriculumNotice, setCurriculumNotice] = useState('')
   const [subjectFormOpen, setSubjectFormOpen] = useState(false)
   const [subjectQuery, setSubjectQuery] = useState('')
   const [topicForm, setTopicForm] = useState({
@@ -274,6 +313,41 @@ export function CurriculumPage() {
     }
   }
 
+  async function addFirstYearStarterSet() {
+    if (!data) return
+    setPending(true)
+    setSubjectError('')
+    setCurriculumNotice('')
+    const existingNames = new Set(
+      data.subjects.map((subject) => subject.name.trim().toLocaleLowerCase()),
+    )
+    let added = 0
+    try {
+      for (const subject of firstYearStarterSubjects) {
+        if (existingNames.has(subject.name.toLocaleLowerCase())) continue
+        await createSubject({ ...subject, position: activeSubjects.length + added })
+        existingNames.add(subject.name.toLocaleLowerCase())
+        added += 1
+      }
+      setCurriculumNotice(
+        added
+          ? `Added ${added} first-year foundation subjects. You can rename or remove any subject to match the current university timetable.`
+          : 'These starter subjects are already in your curriculum.',
+      )
+      await workspace.reload()
+    } catch (error) {
+      setSubjectError(
+        studyErrorMessage(
+          error,
+          'The starter subjects could not all be added. Reload to check what was saved.',
+        ),
+      )
+      await workspace.reload()
+    } finally {
+      setPending(false)
+    }
+  }
+
   return (
     <DataState
       error={workspace.error}
@@ -373,8 +447,28 @@ export function CurriculumPage() {
                   </details>
                 ) : null}
                 <div className="border-t border-ink/10 pt-4">
+                  <div className="mb-3 space-y-2">
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">
+                      First-year MBBS starter set
+                    </p>
+                    <p className="text-xs leading-relaxed text-ink-muted">
+                      Common foundation subjects only—not a verified university
+                      timetable. Existing subjects are kept and duplicates are skipped.
+                    </p>
+                    <Button
+                      disabled={pending}
+                      onClick={() => void addFirstYearStarterSet()}
+                    >
+                      {pending ? 'Adding subjects…' : 'Add first-year starter subjects'}
+                    </Button>
+                    {curriculumNotice ? (
+                      <p className="text-sm text-muted-teal" role="status">
+                        {curriculumNotice}
+                      </p>
+                    ) : null}
+                  </div>
                   <p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">
-                    Optional starting points
+                    Add one subject
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {suggestedSubjects.map((name) => (

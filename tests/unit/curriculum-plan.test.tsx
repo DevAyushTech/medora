@@ -1,10 +1,11 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 
 import { CurriculumPage } from '../../src/features/curriculum/CurriculumPage'
 import { StudyPlanPage } from '../../src/features/study-plan/StudyPlanPage'
+import { createSubject } from '../../src/lib/data/study'
 
 const testState = vi.hoisted(() => {
   const userId = '00000000-0000-4000-8000-000000000010'
@@ -158,6 +159,7 @@ describe('curriculum and planner context flows', () => {
       tasks: [],
     }
     testState.workspace.reload.mockReset()
+    vi.mocked(createSubject).mockReset()
   })
 
   it('selects a curriculum deep link and carries topic context into the learning loop', () => {
@@ -196,6 +198,22 @@ describe('curriculum and planner context flows', () => {
     expect(planner.searchParams.get('title')).toBe('Cardiac cycle')
     expect(planner.searchParams.get('subjectId')).toBe(testState.physiologyId)
     expect(planner.searchParams.get('topicId')).toBe(testState.cardiacId)
+  })
+
+  it('adds the first-year foundation starter set without duplicating existing subjects', async () => {
+    const user = userEvent.setup()
+    renderAt('/app/curriculum', <CurriculumPage />)
+    await user.click(
+      screen.getByRole('button', { name: 'Add first-year starter subjects' }),
+    )
+    await waitFor(() => expect(createSubject).toHaveBeenCalledTimes(5))
+    expect(createSubject).not.toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Anatomy' }),
+    )
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Added 5 first-year foundation subjects',
+    )
+    expect(testState.workspace.reload).toHaveBeenCalled()
   })
 
   it('opens a planner deep link with its subject, topic, title, date filter, and draft-only AI action', () => {
