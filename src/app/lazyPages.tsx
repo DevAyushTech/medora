@@ -60,3 +60,13 @@ export const TutorPage = lazy(() =>
     default: module.TutorPage,
   })),
 )
+export const NotesPage = lazy(() =>
+  import('../features/notes/NotesPage').then((module) => ({
+    default: module.NotesPage,
+  })),
+)
+export const ProjectsPage = lazy(() =>
+  import('../features/projects/ProjectsPage').then((module) => ({
+    default: module.ProjectsPage,
+  })),
+)

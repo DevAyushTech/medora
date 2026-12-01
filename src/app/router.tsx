@@ -18,6 +18,8 @@ import {
   QuizResultsPage,
   QuizTakePage,
   QuizzesPage,
+  NotesPage,
+  ProjectsPage,
   ReviewSessionPage,
   SettingsPage,
   StudyPlanPage,
@@ -111,6 +113,8 @@ export const routes: RouteObject[] = [
             element: lazyPage(QuizHistoryPage),
           },
           { path: 'ai-tutor', element: lazyPage(TutorPage) },
+          { path: 'notes', element: lazyPage(NotesPage) },
+          { path: 'projects', element: lazyPage(ProjectsPage) },
           {
             path: 'settings',
             element: lazyPage(SettingsPage),

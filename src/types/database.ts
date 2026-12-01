@@ -54,8 +54,53 @@ export type StudyTask = Owned & {
 }
 export type PrivateNote = Owned & {
   subject_id: string | null
+  folder_id: string | null
   title: string
   body: string
+}
+
+export type CurriculumSeedState = {
+  user_id: string
+  seed_key: string
+  completed_at: string
+}
+
+export type NoteFolder = Owned & {
+  parent_id: string | null
+  name: string
+  position: number
+}
+
+export type Project = Owned & {
+  title: string
+  description: string
+  status: 'planning' | 'in_progress' | 'review' | 'completed' | 'archived'
+  due_date: string | null
+  position: number
+}
+
+export type ProjectFolder = Owned & {
+  project_id: string
+  parent_id: string | null
+  name: string
+  position: number
+}
+
+export type ProjectDocument = Owned & {
+  project_id: string
+  folder_id: string | null
+  title: string
+  body: string
+  position: number
+}
+
+export type WorkspaceFile = Owned & {
+  note_folder_id: string | null
+  project_folder_id: string | null
+  file_name: string
+  mime_type: string
+  byte_size: number
+  storage_path: string
 }
 export type Flashcard = Owned & {
   subject_id: string | null
@@ -188,6 +233,15 @@ export type Database = {
       topics: Definition<Topic, 'user_id' | 'subject_id' | 'title'>
       study_tasks: Definition<StudyTask, 'user_id' | 'title'>
       private_notes: Definition<PrivateNote, 'user_id' | 'title'>
+      curriculum_seed_state: Definition<CurriculumSeedState, 'user_id' | 'seed_key'>
+      note_folders: Definition<NoteFolder, 'user_id' | 'name'>
+      projects: Definition<Project, 'user_id' | 'title'>
+      project_folders: Definition<ProjectFolder, 'user_id' | 'project_id' | 'name'>
+      project_documents: Definition<ProjectDocument, 'user_id' | 'project_id' | 'title'>
+      workspace_files: Definition<
+        WorkspaceFile,
+        'user_id' | 'file_name' | 'mime_type' | 'byte_size' | 'storage_path'
+      >
       flashcards: Definition<Flashcard, 'user_id' | 'front' | 'back'>
       review_events: Definition<ReviewEvent, 'user_id' | 'flashcard_id' | 'outcome'>
       quizzes: Definition<Quiz, 'user_id' | 'title'>

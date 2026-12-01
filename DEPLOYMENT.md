@@ -1,9 +1,10 @@
 # MEDORA production deployment checklist
 
 This repository is a Vite SPA intended for Cloudflare Pages with Supabase Auth,
-PostgreSQL, and private Storage. No deployment has been performed from this workspace.
-There is no production hostname, Cloudflare project, Supabase project identifier,
-custom domain, or production credential in the repository.
+PostgreSQL, and private Storage. The existing Pages URL was referenced in earlier work,
+but no new deployment has been performed from this workspace. The Cloudflare project
+identifier, Supabase project identifier, custom domain configuration, and production
+credentials are not available in the repository.
 
 The current provider references reviewed for this checklist are:
 
@@ -21,7 +22,7 @@ The current repository configuration is:
 
 - Build command: `npm run build`
 - Output directory: `dist`
-- Node/npm: use Node 24 and npm 11, matching the verified local environment.
+- Node/npm: use Node 24.15.0 or newer and npm 11, matching .nvmrc and package.json engines.
 - Frontend variables: `VITE_SUPABASE_URL` and
   `VITE_SUPABASE_PUBLISHABLE_KEY` only.
 
@@ -66,9 +67,9 @@ Configure exact Auth Site URL and redirect allow-list entries for the deployed H
 origin and `/auth/callback`. Verify the recovery email sender and SMTP arrangement
 before relying on password recovery.
 
-Birthday setup remains a separate trusted operation. Use the private values and actual
-account UUID only through `supabase/birthday-setup.example.sql`; never edit and commit
-that template in the repository.
+Birthday Space is no longer exposed by the application. Its historical tables and
+release-gated policies remain for backward compatibility; do not run the old trusted
+birthday setup template or delete existing private records as part of this release.
 
 AI tutor setup is optional. If it is not configured, leave the tutor unavailable. If
 it is approved, deploy the `medora-tutor` Edge Function and set its server-only secrets
@@ -117,8 +118,9 @@ features in the current Supabase dashboard and record:
 - The restore owner and incident contact.
 
 Perform a restore rehearsal against a disposable project. Verify profiles,
-preferences, curriculum, tasks, flashcards, quizzes, birthday settings, letters,
-memories, media metadata, and Storage objects. Re-run the embedded and hosted RLS
+preferences, curriculum, tasks, flashcards, quizzes, private notes, note folders,
+workspace file metadata and Storage objects, projects, project folders/documents, and
+historical legacy birthday records where present. Re-run the embedded and hosted RLS
 tests after the rehearsal. Do not claim a backup exists until the provider dashboard
 and a restore test provide evidence.
 
@@ -129,8 +131,8 @@ Do not launch while any of these remain unresolved:
 - No reviewed Supabase project and HTTPS frontend origin.
 - Hosted two-user RLS/Storage tests have not run.
 - Intended account and Auth redirect configuration are not verified.
-- Birthday release timestamp/timezone and trusted letter setup are not reviewed.
-- Private Storage behavior has not been exercised in the hosted project.
+- Notes, project folders/documents, file uploads, TUS retries, and Storage RLS have not
+  been exercised against the hosted project.
 - Backup/PITR and restore procedure are not confirmed.
 - AI provider is enabled without reviewed terms, secret configuration, quota, and live
   controlled inference testing.

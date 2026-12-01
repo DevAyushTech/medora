@@ -1,4 +1,4 @@
-# MEDORA Security Review — Stage 8
+# MEDORA Security Review — 1 December 2026
 
 ## Implemented controls
 
@@ -14,6 +14,12 @@
 - Form input is validated with Zod and server-side RLS remains authoritative.
 - Every application table has RLS and explicit owner policies.
 - Composite foreign keys prevent cross-owner relationships.
+- Private notes and note folders are owner-scoped; legacy unfiled notes are assigned to
+  General Notes without changing note content.
+- Projects, project folders, project documents, and workspace file metadata are
+  owner-scoped. Composite foreign keys prevent cross-project and cross-account links.
+- The project folder/template trigger is SECURITY INVOKER, and its function execution
+  is revoked from public roles; authenticated project creation is covered by PGlite.
 - Atomic invoker RPCs keep topic reordering and profile/preferences writes scoped to
   the authenticated owner.
 - Flashcard reviews use owner-checked, version-checked, idempotent transactions.
@@ -21,15 +27,20 @@
   held behind owner-checked RPCs until submission.
 - Quiz scoring and answer snapshots are computed/stored in a server-side PostgreSQL
   transaction; the browser does not submit a score as authoritative data.
-- Birthday release metadata is readable only by the authenticated owner, while the
-  release decision is computed by PostgreSQL from a trusted canonical timestamp.
-- Recipient writes to birthday settings and prepared letters are revoked; release-gated
-  policies protect letter rows, personal memories, personal media metadata, and
-  personal Storage objects.
-- Personal memory images use generated owner-prefixed paths, private Storage, MIME and
-  size validation, and short-lived signed URLs. SVG and active image types are rejected.
-- Personal media is configured in a private bucket with owner/path policies.
-- Private content is not present in fixtures, migrations, or source code.
+- Historical birthday release metadata remains readable only by its authenticated
+  owner, while the release decision is computed by PostgreSQL from a trusted timestamp.
+- Recipient writes to legacy birthday settings and prepared letters remain revoked;
+  release-gated policies protect old letter rows, memories, media metadata, and Storage
+  objects. Birthday Space has no current application route or client feature.
+- Workspace files use generated owner-prefixed paths, matching owner-scoped metadata,
+  a private Storage bucket, MIME/extension allowlists, a 50 MiB size ceiling, and
+  short-lived signed URLs. SVG, HTML, and active image types are rejected.
+- Uploads above 6 MiB use TUS chunking with retry delays and visible progress. File and
+  project deletion checks existing Storage objects first so retries can skip files
+  already removed during a partial cleanup.
+- Historical birthday media remains in the private bucket behind its legacy
+  release-gated owner policies; it is not exposed in the current app.
+- No real user content, private file, API key, or production credential is committed.
 - Tutor requests are routed through an authenticated Edge Function; provider secrets,
   upstream URL, and model configuration are server-only.
 - Tutor context is fetched with the user-scoped client, while durable quota leases and
@@ -68,9 +79,9 @@ required environment is unavailable.
 
 `npm run test:db` runs all `tests/security/*.mjs` migration and authorization checks
 against embedded PGlite. It covers ownership, RLS, grants, review idempotency,
-active-answer privacy, duplicate submission, historical snapshots, birthday release
-boundaries, settings immutability, owner separation, and personal Storage policy
-behavior. PGlite does not emulate Supabase hosted Auth, PostgREST, signed URL, or
+active-answer privacy, duplicate submission, historical snapshots, legacy birthday
+release boundaries, settings immutability, notes/project ownership, automatic project
+templates, cross-user file access, and private workspace Storage policies. PGlite does not emulate Supabase hosted Auth, PostgREST, signed URL, or
 Storage service behavior, so the disposable-project test remains required before
 release. Use `npm run test:security:required` for a release gate that fails rather than
 skips when its disposable-project variables are absent.
@@ -89,8 +100,9 @@ availability guarantee; configure an appropriate SMTP provider later.
 
 Account deletion must be performed through a reviewed Supabase administrative process
 or a future authenticated deletion workflow. The database foreign keys cascade private
-records from the profile. Test deletion and restoration in a disposable project before
-using production.
+records from the profile, but Storage objects require explicit cleanup; database
+cascades alone do not delete object bytes. Test full database and Storage deletion and
+restoration in a disposable project before using production.
 
 This document is an implementation review, not a compliance certification or claim of
 perfect security. OWASP ASVS and the OWASP Top 10 should be revisited before release.

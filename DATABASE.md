@@ -22,6 +22,11 @@
 - `20261011000006_ai_tutor_usage.sql` adds trusted tutor access provisioning, daily
   usage counters, short-lived request leases, and service-role-only quota RPCs. It
   stores accounting metadata only, never prompts or conversation history.
+- `20261201160200_notes_projects_workspace.sql` adds curriculum seed tracking, owner-scoped
+  note folders, projects, project folders/documents, workspace file metadata, folder
+  ownership constraints, private Storage policies, a 50 MiB bucket limit, and an
+  authenticated project-creation trigger that provisions six folders and six starter
+  documents.
 
 The migrations contain no personal data. They have not been applied to a hosted or
 local Supabase project from the current workspace because Docker, `psql`, and the
@@ -53,7 +58,7 @@ The browser receives authored correct-answer fields only in the quiz builder. Ac
 quiz reads are restricted by an additional restrictive policy and the public RPC returns
 question content without answer keys. Historical result reads use `get_quiz_attempt`.
 
-## Stage 6 birthday release transactions
+## Legacy birthday release transactions (retained, not exposed)
 
 `get_birthday_release_state` returns only recipient-owned release metadata and a
 server-computed `released` value. The value is derived from `birthday_settings.reveal_at`
@@ -72,6 +77,27 @@ the private bucket and Storage policies remain authoritative. The UI uses five-m
 signed URLs and attempts to remove both Storage objects and metadata during replacement
 and deletion. Database and Storage operations are separate services, so a provider
 outage can still require a reviewed cleanup retry.
+
+## Notes and project workspace
+
+The notes/projects migration adds `note_folders`, `projects`, `project_folders`,
+`project_documents`, `workspace_files`, and `curriculum_seed_state`; `private_notes`
+receives an optional `folder_id` with a same-owner foreign key. Folder parent links and
+project document/file links use composite ownership constraints.
+
+On the first Notes visit, the client idempotently provisions the My Subjects tree for
+the 90-entry official programme catalogue, four subfolders per subject, official
+reference notes, and the mapped first-year study guides. Existing notes and edits are
+not overwritten. New project rows trigger creation of Project Brief, Literature
+Review, Research Notes, Drafts, References, and Final Submission folders, each with
+an editable starter document. The trigger runs as the authenticated invoker and is
+covered by the database authorization suite.
+
+Workspace files use generated UUID-prefixed object names under the authenticated
+owner's Storage folder. The private bucket accepts PDF, Word, PowerPoint, Excel, text,
+Markdown, CSV, RTF, ZIP, JPEG, PNG, WebP, and MP3 files up to 50 MiB. Storage policies
+require a matching owner-scoped `workspace_files` record for workspace access. The
+browser uses short-lived signed URLs; uploads above 6 MiB use TUS chunking and retry.
 
 ## Stage 7 tutor usage and authorization
 
@@ -95,9 +121,10 @@ conversation tables exist in this version; browser conversation state is session
 
 ## Tables
 
-The schema includes profiles, preferences, configurable subjects/topics, study tasks,
-private notes, flashcards and review events, quizzes/questions/attempts/responses,
-memories, letters, birthday settings, and media asset metadata.
+The schema includes profiles, preferences, subjects/topics, study tasks, private notes,
+note folders, curriculum seed state, workspace file metadata, projects, project folders/
+documents, flashcards and review events, quizzes/questions/attempts/responses, and
+retained legacy birthday settings, letters, memories, and media metadata.
 
 All user-owned tables have a `user_id` and a foreign key to `public.profiles`. Parent
 relationships use composite `(user_id, parent_id)` foreign keys so a row from one
@@ -112,7 +139,9 @@ records through the database foreign keys.
 
 RLS is enabled for every application table. Policies are explicit for each supported
 operation and use `(select auth.uid())`. Updates validate both the existing owner and
-the resulting owner through `USING` and `WITH CHECK` where updates are allowed.
+the resulting owner through `USING` and `WITH CHECK` where updates are allowed. Notes,
+projects, project folders/documents, file metadata, and seed state are owner-scoped;
+composite foreign keys prevent cross-account parent or project references.
 
 Immutable review events and quiz responses receive SELECT and INSERT policies only.
 Anonymous access is revoked at the table level. No policy uses public access.
@@ -121,12 +150,16 @@ Anonymous access is revoked at the table level. No policy uses public access.
 
 An `auth.users` insert trigger creates an empty profile and preference record. Public
 registration must be disabled in the Supabase Auth dashboard before release. The
-application itself has no signup flow.
+application itself has no signup flow. Notes folders and official reference notes are
+created idempotently on the first authenticated Notes visit. Project folders and their
+starter documents are created by the project insert trigger.
 
 ## Storage
 
 The `private-media` bucket is configured as non-public, with a 50 MiB limit and an
-allow-list for JPEG, PNG, WebP, PDF, and MP3 content. Storage policies require:
+allow-list for PDF, Word, PowerPoint, Excel, text, Markdown, CSV, RTF, ZIP, JPEG, PNG,
+WebP, and MP3 content. Workspace policies additionally require a matching owner-scoped
+workspace_files metadata row. Storage policies require:
 
 - Authenticated role
 - `owner_id = auth.uid()`

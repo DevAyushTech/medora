@@ -36,6 +36,12 @@ import {
   workspaceOptions,
 } from '../../lib/data/study'
 import type { SubjectColor, TopicStatus } from '../../types/database'
+import {
+  canonicalChuvsuSubjectName,
+  chuvsu2025PlanSource,
+  chuvsuRpdUrl,
+  chuvsu2025Subjects,
+} from '../../lib/data/chuvsuOfficialPlan2025'
 
 const blankSubject = { name: '', description: '', color: 'sage' as SubjectColor }
 
@@ -68,6 +74,7 @@ export function CurriculumPage() {
   const [subjectError, setSubjectError] = useState('')
   const [subjectFormOpen, setSubjectFormOpen] = useState(false)
   const [subjectQuery, setSubjectQuery] = useState('')
+  const [catalogueQuery, setCatalogueQuery] = useState('')
   const [topicForm, setTopicForm] = useState({
     title: '',
     status: 'not_started' as TopicStatus,
@@ -106,6 +113,17 @@ export function CurriculumPage() {
       `${subject.name} ${subject.description}`
         .toLowerCase()
         .includes(normalizedSubjectQuery),
+  )
+  const normalizedCatalogueQuery = catalogueQuery.trim().toLocaleLowerCase()
+  const visibleProgrammeSubjects = chuvsu2025Subjects.filter((subject) =>
+    `${subject.name} ${subject.officialName} ${subject.block} ${subject.group}`
+      .toLocaleLowerCase()
+      .includes(normalizedCatalogueQuery),
+  )
+  const mappedSubjectNames = new Set(
+    (data?.subjects ?? []).map((subject) =>
+      canonicalChuvsuSubjectName(subject.name).toLocaleLowerCase(),
+    ),
   )
   const normalizedTopicQuery = topicQuery.trim().toLowerCase()
   const visibleTopics = selectedTopics.filter(
@@ -275,17 +293,27 @@ export function CurriculumPage() {
       {data ? (
         <>
           <PageHeading
-            description="Ten subjects, more than 100 topics, a starter revision deck, subject quizzes and a weekday study roadmap are loaded automatically. No setup is needed."
-            eyebrow="Year 1 · General Medicine"
-            title="Your curriculum is ready."
+            description={`${chuvsu2025Subjects.length} subjects from the published ChuvSU 2025 General Medicine plan are indexed below. Your first-year foundation topics, revision cards and quizzes are mapped separately. The public plan does not specify your cohort's semester order.`}
+            eyebrow="ChuvSU · General Medicine 31.05.01"
+            title="Your programme map."
           />
+          <a
+            className="mb-6 inline-flex text-sm font-semibold text-muted-teal underline-offset-4 hover:underline"
+            href="https://up.chuvsu.ru/Plans/Plan.aspx?id=2615"
+            rel="noreferrer"
+            target="_blank"
+          >
+            View the official ChuvSU 2025 study plan
+          </a>
           <div className="grid gap-6 xl:grid-cols-[minmax(17rem,0.8fr)_minmax(0,1.6fr)]">
             <Card>
               <CardHeader className="flex items-start justify-between gap-3">
                 <div>
-                  <h2 className="text-lg font-semibold text-clinical-navy">Subjects</h2>
+                  <h2 className="text-lg font-semibold text-clinical-navy">
+                    Year 1 learning paths
+                  </h2>
                   <p className="mt-1 text-sm text-ink-muted">
-                    Preloaded subjects and topics for your first year.
+                    Your mapped first-year foundation subjects and topics.
                   </p>
                 </div>
                 <BookOpen className="size-5 text-muted-teal" />
@@ -778,6 +806,106 @@ export function CurriculumPage() {
               )}
             </div>
           </div>
+          <Card className="mt-6">
+            <CardHeader className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-semibold text-clinical-navy">
+                  Full General Medicine programme
+                </h2>
+                <p className="mt-1 text-sm text-ink-muted">
+                  {chuvsu2025Subjects.length} official subject entries from the 2025
+                  plan. Each has a private notes path with lecture, practical, revision
+                  and official-material folders.
+                </p>
+              </div>
+              <a
+                className="text-sm font-semibold text-muted-teal underline-offset-4 hover:underline"
+                href={chuvsu2025PlanSource.url}
+                rel="noreferrer"
+                target="_blank"
+              >
+                Official plan
+              </a>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Input
+                label="Search the full programme"
+                placeholder="Search English or Russian subject name, block or group"
+                value={catalogueQuery}
+                onChange={(event) => setCatalogueQuery(event.target.value)}
+              />
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {visibleProgrammeSubjects.map((subject) => {
+                  const hasMappedPath = mappedSubjectNames.has(
+                    canonicalChuvsuSubjectName(subject.name).toLocaleLowerCase(),
+                  )
+                  const groupLabel = {
+                    medical_foundation: 'Medical foundation',
+                    clinical_medicine: 'Clinical medicine',
+                    university_core: 'University core',
+                    clinical_practice: 'Clinical practice',
+                    elective: 'Elective',
+                  }[subject.group]
+                  return (
+                    <article
+                      className="flex min-w-0 flex-col gap-3 rounded-xl border border-border p-4"
+                      key={`${subject.block}:${subject.name}`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <h3 className="break-words text-sm font-semibold text-clinical-navy">
+                          {subject.name}
+                        </h3>
+                        <p className="mt-1 break-words text-xs text-ink-muted">
+                          {subject.officialName}
+                        </p>
+                        <p className="mt-2 text-xs text-ink-muted">
+                          {groupLabel} · Curriculum block {subject.block}
+                        </p>
+                        <p className="mt-2 text-xs text-muted-teal">
+                          {hasMappedPath
+                            ? subject.rpdId
+                              ? 'First-year topic map + official RPD linked'
+                              : 'Mapped first-year topic path available'
+                            : subject.rpdId
+                              ? 'Official RPD linked · course topic outline'
+                              : 'Official plan entry · no direct RPD link published'}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <Link
+                          className="inline-flex min-h-10 items-center justify-center rounded-xl border border-ink/10 px-3 py-2 text-xs font-semibold text-clinical-navy hover:bg-warm-ivory"
+                          to={`/app/notes?subject=${encodeURIComponent(subject.name)}`}
+                        >
+                          Open subject workspace
+                        </Link>
+                        <a
+                          className="text-xs font-semibold text-muted-teal underline-offset-4 hover:underline"
+                          href={chuvsuRpdUrl(subject) ?? chuvsu2025PlanSource.url}
+                          rel="noreferrer"
+                          target="_blank"
+                        >
+                          {subject.rpdId
+                            ? 'Open official RPD'
+                            : 'View official plan entry'}
+                        </a>
+                      </div>
+                    </article>
+                  )
+                })}
+              </div>
+              {!visibleProgrammeSubjects.length ? (
+                <p className="rounded-xl bg-warm-ivory px-3 py-4 text-sm text-ink-muted">
+                  No official subjects match that search.
+                </p>
+              ) : null}
+              <p className="text-xs leading-relaxed text-ink-muted">
+                The source publishes programme disciplines and curriculum blocks, not
+                each cohort's semester timetable. MEDORA does not invent semester
+                assignments. Use the linked official plan and course RPD documents for
+                authoritative topic requirements.
+              </p>
+            </CardContent>
+          </Card>
           <ConfirmDialog
             confirmLabel={confirm?.action === 'archive' ? 'Archive subject' : 'Delete'}
             description={
