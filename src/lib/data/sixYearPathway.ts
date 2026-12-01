@@ -16,9 +16,19 @@ export type PathwayYear = {
 
 export const chuvsuPathwaySources = [
   {
-    title: 'Chuvash State University — General Medicine programme',
+    title: 'Chuvash State University — General Medicine programme (2026 entry)',
     url: 'https://www.chuvsu.ru/sveden/education/programs/napravlennosty-profily-lechebnoe-delo-31.05.01.html',
-    note: 'Official programme page for code 31.05.01.',
+    note: 'Official programme page confirms specialty 31.05.01, full-time study and a six-year duration. Select the correct year of entry before using the programme documents.',
+  },
+  {
+    title: 'ChuvSU Department of Anatomy — 2026/2027 class and lecture schedules',
+    url: 'https://anat.chuvsu.ru/en/schedule.html',
+    note: 'Official departmental schedules and topic plans for General Medicine years 1–3, with separate paediatrics and dentistry schedules. Use the student’s actual cohort and semester.',
+  },
+  {
+    title: 'ChuvSU Department of Anatomy — approved 2026/2027 examination questions',
+    url: 'https://anat.chuvsu.ru/en/exams.html',
+    note: 'Department and methodological committee approved anatomy examination question lists, including General Medicine Year II. These are assessment references, not a substitute for the complete course RPD.',
   },
   {
     title: 'Chuvash State University — 2025 General Medicine study plan',
@@ -34,11 +44,6 @@ export const chuvsuPathwaySources = [
     title: 'ChuvSU Department of Anatomy — Recommended reading',
     url: 'https://anat.chuvsu.ru/en/literature.html',
     note: 'Official recommended reading for Human Anatomy (years 1–2) and Topographic Anatomy/Operative Surgery (years 2–4).',
-  },
-  {
-    title: 'ChuvSU Department of Anatomy — Exam questions 2026–2027',
-    url: 'https://anat.chuvsu.ru/en/exams.html',
-    note: 'Official year II General Medicine anatomy exam list and year IV Topographic Anatomy/Operative Surgery assessment material.',
   },
 ] as const
 

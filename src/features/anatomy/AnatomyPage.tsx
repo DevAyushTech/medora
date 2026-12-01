@@ -720,6 +720,28 @@ export function AnatomyPage() {
         </Card>
       )}
 
+      <Card>
+        <CardContent className="space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-teal">
+            Paediatric anatomy · research source
+          </p>
+          <h2 className="font-semibold text-clinical-navy">
+            THALIA · 10-month infant computational anatomy model
+          </h2>
+          <p className="text-sm leading-relaxed text-ink-muted">
+            IT’IS Foundation documents a high-resolution infant computational model with 442 anatomical structures, developed with Harvard Medical School, Massachusetts General Hospital and Boston Children’s Hospital. It is a research computational model, not a ready-to-embed paediatric GLB atlas; access is subject to the model licence agreement and request process.
+          </p>
+          <a
+            className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-muted-teal underline-offset-4 hover:underline"
+            href="https://itis.swiss/virtual-population/virtual-population/hosted-models/thalia"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Review THALIA model and access terms <BookOpen className="size-4" />
+          </a>
+        </CardContent>
+      </Card>
+
       <div className="flex items-start gap-2 rounded-2xl border border-border bg-warm-ivory p-4 text-xs leading-relaxed text-ink-muted">
         <ShieldCheck className="mt-0.5 size-4 shrink-0 text-muted-teal" />
         <div>
