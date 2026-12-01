@@ -464,9 +464,9 @@ export function TutorPage() {
                 Study it until it makes sense.
               </h1>
               <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink/65 sm:text-base">
-                MEDORA can help you reason through concepts, practise recall, and
-                prepare editable study drafts. It is educational support—not clinical
-                advice.
+                MEDORA explains MBBS concepts in clear English by default, helps you
+                practise recall, and prepares editable study drafts. It is educational
+                support—not clinical advice.
               </p>
             </div>
             <div
