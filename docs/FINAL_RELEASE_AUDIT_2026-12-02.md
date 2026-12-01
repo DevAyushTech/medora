@@ -2,7 +2,7 @@
 
 ## Release status
 
-**Release candidate — not yet verified on Cloudflare Pages.** The local production build and browser checks pass. The existing Supabase project remains in place and `medora-tutor` is deployed as version 16. The Cloudflare dashboard session still needs to be connected before the Pages deployment can be inspected and confirmed.
+**Production deployment successful; release remains functionally limited by the documented content and access blockers.** The existing Cloudflare Pages project now serves the pushed GitHub `main` commit `3bcbde543abeaf7116c8a97cef1de2fee41c8b0b`. The production deployment ID is `df83b293-746c-4bb7-88bf-86b8b4198eed`, with successful queue, initialize, clone, build and deploy stages. The existing Supabase project remains in place and `medora-tutor` is deployed as version 16.
 
 This is an extension of the existing MEDORA repository, not a replacement application.
 
@@ -98,7 +98,7 @@ The production build emits chunk-size warnings for the Notes, main application a
 3. **Official year/semester mapping:** the official catalogue and RPD links are present, but exact cohort-specific semester placement still needs the current university timetable/RPD verification.
 4. **Six-year verified content:** the supplementary pathway is navigable, but the application does not yet contain a complete faculty-verified set of detailed notes, short notes, lectures, practical manuals and exam banks for every topic across all six years.
 5. **Full offline workspace:** private user data, uploads, Notes/Projects edits and AI Tutor are not available offline; only the shell and cached public assets are verified.
-6. **Cloudflare Pages release:** the GitHub `main` commit was pushed, and the public Pages URL responds with HTTP 200, but it still serves the previous asset bundle. `/manifest.webmanifest` also falls back to the old app HTML instead of returning a manifest. The new release is therefore not live yet; the Cloudflare dashboard session must be connected so the Pages project/build configuration can be inspected and the deployment completed.
+6. **Authenticated production anatomy test:** the deployed `/app/anatomy` route correctly enforces authentication and redirects to `/login` when no session exists. Production browser checks verified the login page, PWA manifest, active service worker, offline login shell and offline anatomy catalogue. All seven production GLB model files return HTTP 200 with valid glTF binary headers in desktop and mobile Edge WebGL2 contexts. Full 3D structure selection, muscle O/I/A, isolation and reset interactions were exercised in the local production-preview browser test at desktop and mobile sizes; a signed-in production 3D interaction test still requires a provisioned test account.
 7. **Supabase security setting:** leaked-password protection remains disabled and needs an administrator change in the Supabase dashboard.
 
 ## Database migrations and deployment
@@ -106,8 +106,8 @@ The production build emits chunk-size warnings for the Notes, main application a
 - New migrations: **none**.
 - Destructive database operations: **none**.
 - Supabase Edge Function: `medora-tutor` **version 16 ACTIVE**, `verify_jwt=true`.
-- Cloudflare Pages: **not yet verified for this release**.
+- Cloudflare Pages: **production deployment successful**; `https://medora-bt3.pages.dev` verified in Microsoft Edge.
 
 ## Final assessment
 
-The learning workspace, readers, visual library, clinical practice, calculators, anatomy atlas, muscle reference cards and PWA shell are implemented and locally verified. MEDORA is a strong release candidate, but it must not be described as a fully verified six-year medical curriculum or as complete pediatric anatomy/offline workspace until the blockers above are resolved.
+The learning workspace, readers, visual library, clinical practice, calculators, anatomy atlas, muscle reference cards and PWA shell are deployed. The public login, PWA manifest, service worker, offline shell and public anatomy assets have been verified against production. The interactive 3D page and controls passed desktop/mobile browser checks on the local production preview; a signed-in production 3D test remains pending a provisioned test account. MEDORA is usable as a private study workspace, but it must not be described as a fully verified six-year medical curriculum or as complete paediatric anatomy/offline workspace until the blockers above are resolved.
