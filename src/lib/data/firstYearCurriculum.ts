@@ -43,7 +43,7 @@ export const firstYearCurriculum: readonly CurriculumSubjectSeed[] = [
     ],
   },
   {
-    name: 'Histology and Embryology',
+    name: 'Histology, Embryology and Cytology',
     description:
       'Microscopic anatomy, tissue identification and early human development.',
     color: 'teal',
@@ -124,7 +124,7 @@ export const firstYearCurriculum: readonly CurriculumSubjectSeed[] = [
     ],
   },
   {
-    name: 'Medical Biophysics',
+    name: 'Medical Physics',
     description:
       'Physical principles behind biological systems, diagnostics and measurement.',
     color: 'plum',
@@ -167,7 +167,7 @@ export const firstYearCurriculum: readonly CurriculumSubjectSeed[] = [
     ],
   },
   {
-    name: 'Latin and Medical Terminology',
+    name: 'Latin Language',
     description:
       'Medical word-building, anatomical nomenclature and clinical vocabulary.',
     color: 'teal',
@@ -204,7 +204,7 @@ export const firstYearCurriculum: readonly CurriculumSubjectSeed[] = [
     ],
   },
   {
-    name: 'Nursing and Fundamentals of Patient Care',
+    name: 'General Patient Care',
     description:
       'Foundational patient-care skills, safety, hygiene and clinical professionalism.',
     color: 'navy',

@@ -11,6 +11,11 @@ import { supabase } from '../supabase/client'
 import { StudyDataError } from '../errors'
 import { firstYearCurriculum, curriculumSeedSummary } from './firstYearCurriculum'
 import { firstYearFlashcards, firstYearQuizBank } from './firstYearRevisionBank'
+import {
+  chuvsu2025PlanSource,
+  chuvsu2025Subjects,
+  chuvsu2025SubjectAliases,
+} from './chuvsuOfficialPlan2025'
 export { StudyDataError } from '../errors'
 
 export type Profile = Database['public']['Tables']['profiles']['Row']
@@ -105,6 +110,44 @@ async function currentUserId() {
 
 const curriculumSeededUsers = new Map<string, Promise<void>>()
 
+const curriculumSubjectCatalog = [
+  ...firstYearCurriculum.map((subject, position) => ({
+    name: subject.name,
+    description: subject.description,
+    color: subject.color,
+    position,
+  })),
+  ...chuvsu2025Subjects.map((subject, index) => ({
+    name: subject.name,
+    description: `${chuvsu2025PlanSource.title}. Official discipline: ${subject.officialName}. Programme block: ${subject.block}. The public plan lists this discipline but does not specify the individual student's semester sequence or detailed topic list. Source: ${chuvsu2025PlanSource.url}`,
+    color:
+      subject.group === 'medical_foundation'
+        ? ('sage' as const)
+        : subject.group === 'clinical_medicine'
+          ? ('navy' as const)
+          : subject.group === 'clinical_practice'
+            ? ('teal' as const)
+            : subject.group === 'elective'
+              ? ('plum' as const)
+              : ('sand' as const),
+    position: 100 + index,
+  })),
+].filter(
+  (subject, index, all) =>
+    all.findIndex(
+      (candidate) =>
+        candidate.name.toLocaleLowerCase() === subject.name.toLocaleLowerCase(),
+    ) === index,
+)
+
+const subjectAliasToCanonical = new Map(
+  Object.entries(chuvsu2025SubjectAliases).flatMap(([canonical, aliases]) =>
+    aliases.map(
+      (alias) => [alias.toLocaleLowerCase(), canonical.toLocaleLowerCase()] as const,
+    ),
+  ),
+)
+
 async function stableSeedUuid(value: string) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
   const bytes = new Uint8Array(digest).slice(0, 16)
@@ -139,8 +182,8 @@ function studyPlanDueDate(startDate: string, weekdayOffset: number) {
 }
 
 /**
- * Provision the first-year General Medicine map once per authenticated account.
- * Upserts ignore existing rows, so personal progress and renamed records survive.
+ * Provision the official ChuvSU programme subject catalogue and Year 1 starter map.
+ * Existing subjects, progress and user-defined records are retained.
  */
 export async function ensureFirstYearCurriculum() {
   const client = requireClient()
@@ -183,18 +226,17 @@ export async function ensureFirstYearCurriculum() {
     if (subjectReadError || !currentSubjects)
       throw new StudyDataError('Your preloaded curriculum could not be read.')
 
-    const existingNames = new Set(
-      currentSubjects.map((subject) => subject.name.trim().toLocaleLowerCase()),
+    const existingCanonicalNames = new Set(
+      currentSubjects.map((subject) => {
+        const normalized = subject.name.trim().toLocaleLowerCase()
+        return subjectAliasToCanonical.get(normalized) ?? normalized
+      }),
     )
-    const missingSubjects = firstYearCurriculum
-      .filter((subject) => !existingNames.has(subject.name.toLocaleLowerCase()))
-      .map((subject) => ({
-        user_id: userId,
-        name: subject.name,
-        description: subject.description,
-        color: subject.color,
-        position: firstYearCurriculum.indexOf(subject),
-      }))
+    const missingSubjects = curriculumSubjectCatalog
+      .filter(
+        (subject) => !existingCanonicalNames.has(subject.name.toLocaleLowerCase()),
+      )
+      .map((subject) => ({ user_id: userId, ...subject }))
 
     if (missingSubjects.length) {
       const { error } = await client.from('subjects').upsert(missingSubjects, {
@@ -217,6 +259,12 @@ export async function ensureFirstYearCurriculum() {
         subject.id,
       ]),
     )
+    for (const [alias, canonical] of subjectAliasToCanonical) {
+      if (!subjectIds.has(canonical)) {
+        const aliasId = subjectIds.get(alias)
+        if (aliasId) subjectIds.set(canonical, aliasId)
+      }
+    }
     const { data: currentTopics, error: topicReadError } = await client
       .from('topics')
       .select('id,subject_id,title')
@@ -255,167 +303,198 @@ export async function ensureFirstYearCurriculum() {
       if (error) throw new StudyDataError('Your preloaded topics could not be saved.')
     }
 
-    const { data: allTopics, error: allTopicsError } = await client
-      .from('topics')
-      .select('id,subject_id,title')
+    const { data: seedState, error: seedStateError } = await client
+      .from('curriculum_seed_state')
+      .select('seed_key')
       .eq('user_id', userId)
-    if (allTopicsError || !allTopics)
-      throw new StudyDataError('Your preloaded study topics could not be loaded.')
-    const topicIds = new Map(
-      allTopics.map((topic) => [
-        `${topic.subject_id}:${topic.title.trim().toLocaleLowerCase()}`,
-        topic.id,
-      ]),
-    )
+      .eq('seed_key', 'medora-year1-study-kit-v1')
+      .maybeSingle()
+    if (seedStateError)
+      throw new StudyDataError('Your study starter pack status could not be checked.')
 
-    const { data: existingSeedCards, error: seedCardReadError } = await client
-      .from('flashcards')
-      .select('tags')
-      .eq('user_id', userId)
-      .contains('tags', ['medora-year1'])
-    if (seedCardReadError || !existingSeedCards)
-      throw new StudyDataError('Your starter flashcard library could not be checked.')
-    const existingCardKeys = new Set(
-      existingSeedCards.flatMap((card) =>
-        card.tags.filter((tag) => tag !== 'medora-year1'),
-      ),
-    )
-    const readyFlashcards = firstYearFlashcards.flatMap((card) => {
-      const subjectId = subjectIds.get(card.subject.toLocaleLowerCase())
-      const topicId = subjectId
-        ? topicIds.get(`${subjectId}:${card.topic.toLocaleLowerCase()}`)
-        : undefined
-      if (!subjectId || !topicId || existingCardKeys.has(card.key)) return []
-      return [
-        {
-          user_id: userId,
-          subject_id: subjectId,
-          topic_id: topicId,
-          front: card.front,
-          back: card.back,
-          tags: ['medora-year1', card.key],
-          flagged: false,
-        },
-      ]
-    })
-    if (readyFlashcards.length) {
-      const { error } = await client.from('flashcards').insert(readyFlashcards)
-      if (error)
-        throw new StudyDataError(
-          'Your starter flashcard library could not be prepared.',
-        )
-    }
+    if (!seedState) {
+      const { data: allTopics, error: allTopicsError } = await client
+        .from('topics')
+        .select('id,subject_id,title')
+        .eq('user_id', userId)
+      if (allTopicsError || !allTopics)
+        throw new StudyDataError('Your preloaded study topics could not be loaded.')
+      const topicIds = new Map(
+        allTopics.map((topic) => [
+          `${topic.subject_id}:${topic.title.trim().toLocaleLowerCase()}`,
+          topic.id,
+        ]),
+      )
 
-    const quizIds = new Map<string, string>()
-    const quizRows = await Promise.all(
-      firstYearQuizBank.map(async (quiz) => {
-        const subjectId = subjectIds.get(quiz.subject.toLocaleLowerCase())
-        if (!subjectId) return null
-        const id = await stableSeedUuid(`${userId}:medora-year1-quiz:${quiz.key}`)
-        quizIds.set(quiz.key, id)
-        return {
-          id,
-          user_id: userId,
-          subject_id: subjectId,
-          title: quiz.title,
-          description: quiz.description,
-          source: 'sample' as const,
-          pass_threshold: 0.7,
-        }
-      }),
-    )
-    const readyQuizzes = quizRows.filter((row) => row !== null)
-    if (readyQuizzes.length) {
-      const { error } = await client.from('quizzes').upsert(readyQuizzes, {
-        onConflict: 'id',
-        ignoreDuplicates: true,
-      })
-      if (error)
-        throw new StudyDataError('Your starter quiz library could not be prepared.')
-    }
-
-    const questionRows = await Promise.all(
-      firstYearQuizBank.flatMap((quiz) =>
-        quiz.questions.map(async (question, position) => {
-          const subjectId = subjectIds.get(quiz.subject.toLocaleLowerCase())
-          const quizId = quizIds.get(quiz.key)
+      const { data: existingSeedCards, error: seedCardReadError } = await client
+        .from('flashcards')
+        .select('tags')
+        .eq('user_id', userId)
+        .contains('tags', ['medora-year1'])
+      if (seedCardReadError || !existingSeedCards)
+        throw new StudyDataError('Your starter flashcard library could not be checked.')
+      const existingCardKeys = new Set(
+        existingSeedCards.flatMap((card) =>
+          card.tags.filter((tag) => tag !== 'medora-year1'),
+        ),
+      )
+      const flashcardRows = await Promise.all(
+        firstYearFlashcards.map(async (card) => {
+          const subjectId = subjectIds.get(card.subject.toLocaleLowerCase())
           const topicId = subjectId
-            ? topicIds.get(`${subjectId}:${question.topic.toLocaleLowerCase()}`)
+            ? topicIds.get(`${subjectId}:${card.topic.toLocaleLowerCase()}`)
             : undefined
-          if (!quizId || !topicId) return null
+          if (!subjectId || !topicId || existingCardKeys.has(card.key)) return null
           return {
-            id: await stableSeedUuid(`${userId}:medora-year1-question:${question.key}`),
+            id: await stableSeedUuid(`${userId}:medora-year1-card:${card.key}`),
             user_id: userId,
-            quiz_id: quizId,
+            subject_id: subjectId,
             topic_id: topicId,
-            question_type: 'single_choice' as const,
-            prompt: question.prompt,
-            options: [...question.options],
-            correct_index: question.correctIndex,
-            correct_indices: [question.correctIndex],
-            explanation: question.explanation,
-            marks: 1,
-            position,
+            front: card.front,
+            back: card.back,
+            tags: ['medora-year1', card.key],
+            flagged: false,
           }
         }),
-      ),
-    )
-    const readyQuestions = questionRows.filter((row) => row !== null)
-    if (readyQuestions.length) {
-      const { error } = await client.from('quiz_questions').upsert(readyQuestions, {
-        onConflict: 'id',
-        ignoreDuplicates: true,
-      })
-      if (error)
-        throw new StudyDataError('Your starter question bank could not be prepared.')
-    }
-
-    const topicSequence: { subject: string; title: string }[] = []
-    const subjectQueues = firstYearCurriculum.map((subject) => ({
-      name: subject.name,
-      topics: [...subject.topics],
-    }))
-    while (subjectQueues.some((subject) => subject.topics.length)) {
-      for (const subject of subjectQueues) {
-        const title = subject.topics.shift()
-        if (title) topicSequence.push({ subject: subject.name, title })
+      )
+      const readyFlashcards = flashcardRows.filter((row) => row !== null)
+      if (readyFlashcards.length) {
+        const { error } = await client.from('flashcards').upsert(readyFlashcards, {
+          onConflict: 'id',
+          ignoreDuplicates: true,
+        })
+        if (error)
+          throw new StudyDataError(
+            'Your starter flashcard library could not be prepared.',
+          )
       }
-    }
-    const today = studyLocalDate(curriculumSeedSummary.timezone)
-    const planRows = await Promise.all(
-      topicSequence.map(async (topic, index) => {
-        const subjectId = subjectIds.get(topic.subject.toLocaleLowerCase())
-        const topicId = subjectId
-          ? topicIds.get(`${subjectId}:${topic.title.toLocaleLowerCase()}`)
-          : undefined
-        if (!subjectId || !topicId) return null
-        return {
-          id: await stableSeedUuid(
-            `${userId}:medora-year1-plan:${topic.subject}:${topic.title}`,
-          ),
-          user_id: userId,
-          subject_id: subjectId,
-          topic_id: topicId,
-          title: `Study: ${topic.title}`,
-          description: `${topic.subject}. Review your lecture material, use the MEDORA tutor for clarification, then revise with the subject flashcards and practice quiz. This is a suggested study sequence, not an official university timetable.`,
-          due_date: studyPlanDueDate(today, index),
-          due_time: null,
-          completed: false,
-          status: 'pending' as const,
-          priority: 'medium' as const,
-          estimated_minutes: 45,
-          actual_minutes: null,
+
+      const quizIds = new Map<string, string>()
+      const quizRows = await Promise.all(
+        firstYearQuizBank.map(async (quiz) => {
+          const subjectId = subjectIds.get(quiz.subject.toLocaleLowerCase())
+          if (!subjectId) return null
+          const id = await stableSeedUuid(`${userId}:medora-year1-quiz:${quiz.key}`)
+          quizIds.set(quiz.key, id)
+          return {
+            id,
+            user_id: userId,
+            subject_id: subjectId,
+            title: quiz.title,
+            description: quiz.description,
+            source: 'sample' as const,
+            pass_threshold: 0.7,
+          }
+        }),
+      )
+      const readyQuizzes = quizRows.filter((row) => row !== null)
+      if (readyQuizzes.length) {
+        const { error } = await client.from('quizzes').upsert(readyQuizzes, {
+          onConflict: 'id',
+          ignoreDuplicates: true,
+        })
+        if (error)
+          throw new StudyDataError('Your starter quiz library could not be prepared.')
+      }
+
+      const questionRows = await Promise.all(
+        firstYearQuizBank.flatMap((quiz) =>
+          quiz.questions.map(async (question, position) => {
+            const subjectId = subjectIds.get(quiz.subject.toLocaleLowerCase())
+            const quizId = quizIds.get(quiz.key)
+            const topicId = subjectId
+              ? topicIds.get(`${subjectId}:${question.topic.toLocaleLowerCase()}`)
+              : undefined
+            if (!quizId || !topicId) return null
+            return {
+              id: await stableSeedUuid(
+                `${userId}:medora-year1-question:${question.key}`,
+              ),
+              user_id: userId,
+              quiz_id: quizId,
+              topic_id: topicId,
+              question_type: 'single_choice' as const,
+              prompt: question.prompt,
+              options: [...question.options],
+              correct_index: question.correctIndex,
+              correct_indices: [question.correctIndex],
+              explanation: question.explanation,
+              marks: 1,
+              position,
+            }
+          }),
+        ),
+      )
+      const readyQuestions = questionRows.filter((row) => row !== null)
+      if (readyQuestions.length) {
+        const { error } = await client.from('quiz_questions').upsert(readyQuestions, {
+          onConflict: 'id',
+          ignoreDuplicates: true,
+        })
+        if (error)
+          throw new StudyDataError('Your starter question bank could not be prepared.')
+      }
+
+      const topicSequence: { subject: string; title: string }[] = []
+      const subjectQueues = firstYearCurriculum.map((subject) => ({
+        name: subject.name,
+        topics: [...subject.topics],
+      }))
+      while (subjectQueues.some((subject) => subject.topics.length)) {
+        for (const subject of subjectQueues) {
+          const title = subject.topics.shift()
+          if (title) topicSequence.push({ subject: subject.name, title })
         }
-      }),
-    )
-    const readyPlanRows = planRows.filter((row) => row !== null)
-    if (readyPlanRows.length) {
-      const { error } = await client.from('study_tasks').upsert(readyPlanRows, {
-        onConflict: 'id',
-        ignoreDuplicates: true,
-      })
-      if (error)
-        throw new StudyDataError('Your suggested study roadmap could not be prepared.')
+      }
+      const today = studyLocalDate(curriculumSeedSummary.timezone)
+      const planRows = await Promise.all(
+        topicSequence.map(async (topic, index) => {
+          const subjectId = subjectIds.get(topic.subject.toLocaleLowerCase())
+          const topicId = subjectId
+            ? topicIds.get(`${subjectId}:${topic.title.toLocaleLowerCase()}`)
+            : undefined
+          if (!subjectId || !topicId) return null
+          return {
+            id: await stableSeedUuid(
+              `${userId}:medora-year1-plan:${topic.subject}:${topic.title}`,
+            ),
+            user_id: userId,
+            subject_id: subjectId,
+            topic_id: topicId,
+            title: `Study: ${topic.title}`,
+            description: `${topic.subject}. Review your lecture material, use the MEDORA tutor for clarification, then revise with the subject flashcards and practice quiz. This is a suggested study sequence, not an official university timetable.`,
+            due_date: studyPlanDueDate(today, index),
+            due_time: null,
+            completed: false,
+            status: 'pending' as const,
+            priority: 'medium' as const,
+            estimated_minutes: 45,
+            actual_minutes: null,
+          }
+        }),
+      )
+      const readyPlanRows = planRows.filter((row) => row !== null)
+      if (readyPlanRows.length) {
+        const { error } = await client.from('study_tasks').upsert(readyPlanRows, {
+          onConflict: 'id',
+          ignoreDuplicates: true,
+        })
+        if (error)
+          throw new StudyDataError(
+            'Your suggested study roadmap could not be prepared.',
+          )
+      }
+
+      const { error: seedStateInsertError } = await client
+        .from('curriculum_seed_state')
+        .upsert(
+          { user_id: userId, seed_key: 'medora-year1-study-kit-v1' },
+          { onConflict: 'user_id,seed_key', ignoreDuplicates: true },
+        )
+      if (seedStateInsertError)
+        throw new StudyDataError(
+          'Your study starter pack could not be marked complete.',
+        )
     }
   })()
 

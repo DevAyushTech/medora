@@ -5,22 +5,23 @@
 MEDORA is a private medical education companion for one intended MBBS student. This
 repository contains the React/Vite application, Supabase authentication, typed data
 access, versioned schema migrations, RLS policies, a configurable curriculum
-workspace, task planner, data-derived dashboard, revision and quiz workspace, private
-birthday experience, and optional server-side AI tutor.
+workspace, task planner, data-derived dashboard, revision and quiz workspace, a full
+ChuvSU General Medicine programme index, private notes and file library, per-project
+workspaces, and an optional server-side AI tutor.
 
 The product visual and interaction language is documented in
 [`DESIGN_SYSTEM.md`](./DESIGN_SYSTEM.md). It defines the semantic color tokens,
 typography hierarchy, responsive rules, touch targets, and accessibility baseline
 used by the authenticated workspace.
 
-The repository contains no real recipient identity, birthday content, private photos,
-production credentials, or deployed-project configuration. Production launch remains
-blocked until the external Supabase, Auth, Storage, Cloudflare Pages, backup, and
-trusted birthday setup gates in [`DEPLOYMENT.md`](./DEPLOYMENT.md) are completed.
+The repository contains no production credentials or deployed-project configuration.
+Production launch remains blocked until the external Supabase, Auth, Storage, Cloudflare
+Pages, backup, and operational release gates in [`DEPLOYMENT.md`](./DEPLOYMENT.md)
+are completed.
 
 ## Prerequisites
 
-- Node.js 24 or a compatible current LTS release
+- Node.js 24.15.0 or newer (pinned in .nvmrc and package.json engines)
 - npm 11 or compatible npm
 - Git
 - For local database verification: the official Supabase CLI and Docker
@@ -75,8 +76,14 @@ The authenticated application now includes:
 - Display-name, timezone, date-format, and week-start preferences.
 - Loading, empty, validation, unauthorized, retry, and mutation-error states.
 
-Suggested subjects are explicitly selectable examples only. MEDORA does not assert a
-Russian university syllabus or automatically insert curriculum records.
+The current catalogue indexes 90 disciplines from the published Chuvash State
+University 2025 General Medicine plan, with 79 direct official RPD links. On first
+workspace setup MEDORA seeds 10 first-year foundation subjects, 131 topic nodes, 20
+flashcards, 10 subject quizzes with 30 explained MCQs, and a weekday study roadmap.
+The catalogue is a programme index, not a cohort-specific semester timetable. The
+public plan does not publish the individual student's semester order; MEDORA does not
+invent one. First-year guides are educational foundation material, not official
+university lecture handouts.
 
 The additive Stage 4 migration is:
 
@@ -126,65 +133,64 @@ validated or scientifically optimal system. Again resets to one day, Hard advanc
 conservatively, Good uses the bounded ease factor, and Easy uses a longer interval with
 an ease bonus.
 
-## Stage 6 private birthday space
+## Stage 6 private notes, file library and project workspaces
 
-The authenticated `/app/birthday` route adds a private, server-released birthday
-experience. `/app/memories` remains an authenticated compatibility route to the same
-page. It includes:
+The authenticated application includes a private academic library and a separate
+workspace for every project.
 
-- A graceful not-configured state when no trusted release has been provisioned.
-- A timezone-labelled countdown based on one canonical `timestamptz` and the explicit
-  IANA timezone stored in `birthday_settings`.
-- A server-confirmed reveal state, a user-controlled letter opening action, and a plain
-  text reading view with optional title, subtitle, and author fields.
-- A private chronological memory gallery with captions, dates, optional images, a
-  keyboard/touch-friendly full-size viewer, and recipient-side create/edit/delete.
-- Generated private Storage object names, JPEG/PNG/WebP validation, a 10 MiB client
-  limit, short-lived signed image URLs, and cleanup attempts on failed uploads or
-  deletion.
+### Notes and course library
 
-The Stage 6 migration is:
+- The 90-subject ChuvSU General Medicine catalogue is indexed under My Subjects.
+- Each subject receives its own folder with Lecture Notes, Practical & Lab,
+  Exam Revision, and Official Course Materials subfolders.
+- MEDORA automatically creates an official programme reference note for each subject.
+  Where the published plan exposes a direct RPD link, the note and subject workspace
+  link directly to it. Existing unfiled notes are moved into General Notes without
+  changing their title or content.
+- Ten first-year foundation study guides are preloaded with the mapped topic sequence
+  and available recall prompts. The study catalogue and starter pack are versioned so
+  a future reviewed content release can add new notes without overwriting a student's
+  edits.
+- Students can create nested folders, write private notes, and upload PDF, Office,
+  image, text, MP3 audio, and archive files up to 50 MiB per file.
+- Files larger than 6 MiB use chunked TUS uploads with retry delays and visible
+  progress. Files are stored in the private-media bucket and opened through
+  short-lived signed URLs.
 
-```text
-supabase/migrations/20261011000005_private_birthday.sql
-```
+### Project workspaces
 
-It adds `birthday_settings.reveal_at`, letter presentation fields, a memory-to-media
-relationship, a release-state RPC, release-gated RLS policies, and Storage policies
-that require both the authenticated owner and a managed media row. The recipient has
-read-only access to birthday settings metadata; direct browser writes to the
-authoritative release timestamp and prepared letter are revoked.
+- Every project has an independent folder tree; project documents and attachments
+  cannot be moved across another user's project.
+- New projects automatically receive Project Brief, Literature Review,
+  Research Notes, Drafts, References, and Final Submission folders.
+- Each folder starts with an editable writing template: brief, literature matrix,
+  research log, writing outline, reference list, or final submission checklist.
+- Users can create additional nested folders, write and edit project documents, and
+  upload private project attachments.
 
-### Trusted birthday setup
+The additive migration is:
 
-Do not put the intended account UUID, birthday date, timezone, letter, captions, or
-photos in frontend code, migrations, Git, or `.env` files. Provision the intended
-account through Supabase Auth with public registration disabled, then identify its
-actual `auth.users.id` in a trusted administrative process. Copy
-`supabase/birthday-setup.example.sql` into a private SQL-editor session, replace its
-null/empty values with the explicitly selected IANA timezone, canonical release
-instant, and manually prepared plain-text letter, and run it as a project-owner or
-service-role operation. Do not commit the edited SQL.
+supabase/migrations/20261201160200_notes_projects_workspace.sql
 
-The template upserts the one birthday settings row and updates the first existing
-letter for that owner, so repeating the trusted setup does not create duplicate gift
-letters. The recipient cannot use the application to change the release timestamp or
-prepared letter. No date, timezone, name, letter, or memory has been invented in this
-repository.
+The migration adds owner-scoped note folders, project folders/documents, private file
+metadata, composite ownership constraints, storage policies, and automatic project
+folder/template provisioning. RLS, not route visibility, is the authorization boundary.
+Files use generated owner-prefixed paths and signed URLs; the bucket remains private.
 
-The countdown is presentation only. Before release, the database returns release
-metadata but RLS hides letter rows, memory rows, personal media metadata, and personal
-Storage objects. At and after the canonical server timestamp, the authenticated owner
-can open the letter and use the private gallery. The application rechecks the release
-RPC on load, periodically, and when opening the gift; browser clock changes cannot
-grant content access.
+The public university plan provides a subject list and links to official RPD materials,
+not a complete semester-by-semester topic syllabus for every cohort. MEDORA links to
+the official course material instead of inventing missing topics. A weekly GitHub
+Actions source watch checks the known subject titles and RPD links and opens a review
+issue if the source drifts; it never silently rewrites academic content. Run
+npm run curriculum:check to check the source manually. Course-specific lecture notes
+and clinical requirements must be taken from the current RPD and instructor material.
 
-The existing `private-media` bucket must remain non-public. Personal image uploads are
-created as a managed `media_assets` row before the object upload, use generated UUID
-paths below the authenticated user's UUID, and are displayed through five-minute
-signed URLs. Storage policies reject public access, cross-user paths, unsupported
-extensions, and personal objects before release. SVG and active file types are not
-accepted by the memory UI.
+## Legacy birthday schema
+
+Birthday Space has been removed from the application routes, navigation, and client
+feature code. Historical Supabase tables, migrations, and release-gated storage
+policies are retained so any existing private records are not destroyed. No birthday
+records or media are loaded into the current app experience or deleted by this change.
 
 ## Stage 7 AI medical study tutor
 
@@ -303,8 +309,7 @@ one active 60-second lease per owner. These values are server-bounded. A provide
 fallback does not reserve quota again or finalize usage again: one logical request has
 one reservation and one finalization even when both upstream providers are attempted. A
 reservation is made before provider use to control abuse and cost; failed or cancelled provider
-requests may still count toward the daily limit. The UI's other study and birthday
-features do not depend on the tutor.
+requests may still count toward the daily limit. The UI's study, notes, and project workspaces do not depend on the tutor.
 
 ## Supabase setup
 
@@ -399,6 +404,7 @@ npm run test
 npm run test:db
 npm run test:security
 npm run format:check
+npm run curriculum:check
 npm run build
 npm audit --audit-level=high
 ```
@@ -410,16 +416,16 @@ variables are absent and should be used by an authorized release/security job.
 `test:db` executes the migrations and ownership/transaction checks against an embedded
 PGlite PostgreSQL engine. It verifies PostgreSQL behavior, RLS/grants, review
 idempotency, active-quiz answer privacy, duplicate submission handling, and historical
-question snapshots, birthday release gating, recipient settings immutability, and
-personal Storage policy behavior, but it is not a hosted Supabase Auth/PostgREST/
-Storage deployment test. `test:security` remains the separate disposable hosted-project
+question snapshots, legacy birthday release gating, notes/project ownership, private
+workspace Storage policies, and automatic project folder/template provisioning, but it
+is not a hosted Supabase Auth/PostgREST/Storage deployment test. `test:security` remains the separate disposable hosted-project
 test for those provider integrations.
 
 Stage 7 unit tests cover tutor input/output schemas, patient-data and clinical-boundary
 checks, unavailable configuration behavior, malformed artifact rejection, and the
-database-backed quota migration contract. The Stage 8 security suite also exercises
-every private table against synthetic owner, second-user, and anonymous PostgreSQL
-identities. The Edge Function runtime and live provider inference require a disposable
+database-backed quota migration contract. The private workspace suite also exercises
+owner isolation, cross-user file access, automatic project templates, and the official
+subject-folder catalogue against synthetic PostgreSQL identities. The Edge Function runtime and live provider inference require a disposable
 Supabase project and explicitly configured provider; neither is claimed as executed
 from this workspace.
 
@@ -427,9 +433,9 @@ from this workspace.
 
 RLS is the database authorization boundary; route guards are only user experience.
 Every application table has RLS enabled, owner policies based on `auth.uid()`,
-ownership-safe composite foreign keys, and anonymous table access revoked. The media
-bucket is private and its policies require authenticated ownership, a user UUID path
-prefix, a managed media row, and the birthday release state for personal objects.
+ownership-safe composite foreign keys, and anonymous table access revoked. The Storage bucket is private. Workspace attachments require an authenticated owner,
+an owner-prefixed object path, a matching managed file record, and short-lived signed
+URLs. Legacy birthday media retains its separate release-gated policies.
 
 The SQL has been executed by the embedded PostgreSQL test, but hosted Supabase Storage
 `owner_id` behavior and provider-integration cross-user denial claims remain pending

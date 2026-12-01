@@ -3,6 +3,8 @@ import {
   BrainCircuit,
   CalendarDays,
   ClipboardCheck,
+  FolderKanban,
+  NotebookPen,
   LogOut,
   Menu,
   Settings,
@@ -44,6 +46,13 @@ const navigationGroups: Array<{ label: string; items: NavigationItem[] }> = [
       { label: 'Flashcards', to: '/app/flashcards', icon: BrainCircuit },
       { label: 'Review today', to: '/app/flashcards/review', icon: ClipboardCheck },
       { label: 'Quizzes', to: '/app/quizzes', icon: ClipboardCheck },
+    ],
+  },
+  {
+    label: 'Workspace',
+    items: [
+      { label: 'Notes & files', to: '/app/notes', icon: NotebookPen },
+      { label: 'Projects', to: '/app/projects', icon: FolderKanban },
     ],
   },
   {

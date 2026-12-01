@@ -25,6 +25,13 @@ const tutorUsage = readFileSync(
   resolve(process.cwd(), 'supabase/migrations/20261011000006_ai_tutor_usage.sql'),
   'utf8',
 )
+const workspace = readFileSync(
+  resolve(
+    process.cwd(),
+    'supabase/migrations/20261201160200_notes_projects_workspace.sql',
+  ),
+  'utf8',
+)
 
 const tables = [
   'profiles',
@@ -103,5 +110,31 @@ describe('RLS migration contract', () => {
       'grant execute on function public.reserve_tutor_request',
     )
     expect(tutorUsage).toContain('to service_role')
+  })
+
+  it('keeps notes and project files owner-scoped without bypassing private birthday media release rules', () => {
+    for (const table of [
+      'curriculum_seed_state',
+      'note_folders',
+      'projects',
+      'project_folders',
+      'project_documents',
+      'workspace_files',
+    ]) {
+      expect(workspace).toContain(
+        `alter table public.${table} enable row level security`,
+      )
+      expect(workspace).toMatch(
+        new RegExp(
+          `create policy [^\\n]+ on public\\.${table}[\\s\\S]*?auth\\.uid\\(\\)`,
+        ),
+      )
+    }
+    expect(workspace).toContain('workspace_files_storage_select_own')
+    expect(workspace).toContain('workspace_files_storage_insert_own')
+    expect(workspace).toContain('workspace_files_storage_delete_own')
+    expect(workspace).toContain('file.storage_path = name')
+    expect(workspace).not.toContain('drop policy if exists private_media_select_own')
+    expect(workspace).toContain('file_size_limit = 52428800')
   })
 })

@@ -1,0 +1,58 @@
+name: ChuvSU curriculum source watch
+
+on:
+  schedule:
+    - cron: '15 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  verify-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Verify official subject titles and RPD links
+        id: source
+        continue-on-error: true
+        run: node scripts/verify-chuvsu-curriculum.mjs
+
+      - name: Open a review issue when the official source drifts
+        if: steps.source.outcome == 'failure'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const title = 'Review ChuvSU General Medicine curriculum source'
+            const { owner, repo } = context.repo
+            const open = await github.rest.issues.listForRepo({
+              owner,
+              repo,
+              state: 'open',
+              per_page: 100,
+            })
+            if (open.data.some((issue) => issue.title === title)) {
+              core.info('An open curriculum-source review issue already exists.')
+              return
+            }
+            await github.rest.issues.create({
+              owner,
+              repo,
+              title,
+              body: [
+                'The scheduled source check could not verify every subject title and direct RPD link in the ChuvSU 2025 General Medicine plan.',
+                '',
+                'Review the official source before changing MEDORA content:',
+                'https://up.chuvsu.ru/Plans/Plan.aspx?id=2615',
+                '',
+                'Do not silently invent semester placement, topics, or replacement links. Update the catalogue and starter notes only from verified official materials.',
+              ].join('\n'),
+            })

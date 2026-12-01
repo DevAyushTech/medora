@@ -1,4 +1,4 @@
-// Genuine PostgreSQL policy checks with synthetic identities, not hosted API tests.
+﻿// Genuine PostgreSQL policy checks with synthetic identities, not hosted API tests.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { testDatabase } from '../support/database.mjs'
@@ -18,6 +18,14 @@ const COUPLE_SPACE = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
 const COUPLE_MEMORY = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
 const COUPLE_HEART = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'
 const COUPLE_COUNTDOWN = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
+const NOTE_FOLDER = '12121212-1212-4121-8121-121212121212'
+const PROJECT = '13131313-1313-4131-8131-131313131313'
+const PROJECT_FOLDER = '14141414-1414-4141-8141-141414141414'
+const PROJECT_DOCUMENT = '15151515-1515-4151-8151-151515151515'
+const AUTO_PROJECT = '18181818-1818-4181-8181-181818181818'
+const WORKSPACE_FILE = '16161616-1616-4161-8161-161616161616'
+const WORKSPACE_PATH = `${A}/${WORKSPACE_FILE}.pdf`
+const WORKSPACE_INSERT_PATH = `${A}/17171717-1717-4171-8171-171717171717.pdf`
 
 // Public table inventory is asserted against pg_catalog so new tables cannot be
 // silently omitted from the isolation audit. Column grants matter as well as RLS.
@@ -28,6 +36,18 @@ const tables = {
   topics: { patch: "status='in_progress'" },
   study_tasks: { patch: "status='completed'" },
   private_notes: { patch: "body='Updated fixture'" },
+  curriculum_seed_state: { where: "seed_key='fixture-seed'" },
+  note_folders: { patch: "name='Updated folder'", delete: 'restricted' },
+  projects: { patch: "title='Updated project'", where: `id='${PROJECT}'` },
+  project_folders: {
+    patch: "name='Updated project folder'",
+    where: `id='${PROJECT_FOLDER}'`,
+  },
+  project_documents: {
+    patch: "body='Updated project document'",
+    where: `id='${PROJECT_DOCUMENT}'`,
+  },
+  workspace_files: { patch: "file_name='Updated file.pdf'" },
   flashcards: { patch: "front='Updated fixture'" },
   review_events: {},
   quizzes: { patch: "description='Updated fixture'" },
@@ -58,6 +78,24 @@ const inserts = [
   ['topics', 'subject_id,title', `'${SUBJECT}','Additional fixture'`],
   ['study_tasks', 'subject_id,topic_id,title', `'${SUBJECT}','${TOPIC}','Fixture'`],
   ['private_notes', 'subject_id,title,body', `'${SUBJECT}','Fixture','Disposable'`],
+  ['curriculum_seed_state', 'seed_key', `'additional-seed'`],
+  ['note_folders', 'name', `'Additional notes folder'`],
+  [
+    'projects',
+    'title,description',
+    `'Additional fixture project','A disposable project fixture'`,
+  ],
+  ['project_folders', 'project_id,name', `'${PROJECT}','Additional project folder'`],
+  [
+    'project_documents',
+    'project_id,title,body',
+    `'${PROJECT}','Fixture project document','Disposable project text'`,
+  ],
+  [
+    'workspace_files',
+    'note_folder_id,file_name,mime_type,byte_size,storage_path',
+    `'${NOTE_FOLDER}','Additional.pdf','application/pdf',128,'${WORKSPACE_INSERT_PATH}'`,
+  ],
   ['flashcards', 'subject_id,topic_id,front,back', `'${SUBJECT}','${TOPIC}','Q','A'`],
   ['quizzes', 'subject_id,title', `'${SUBJECT}','Fixture'`],
   [
@@ -97,6 +135,12 @@ test('every private table: RLS, grants, A/B/anonymous isolation and immutable ow
       insert into public.topics(id,user_id,subject_id,title) values('${TOPIC}','${A}','${SUBJECT}','Fixture topic');
       insert into public.study_tasks(user_id,subject_id,topic_id,title) values('${A}','${SUBJECT}','${TOPIC}','Fixture task');
       insert into public.private_notes(user_id,subject_id,title,body) values('${A}','${SUBJECT}','Fixture note','Disposable text');
+      insert into public.curriculum_seed_state(user_id,seed_key) values('${A}','fixture-seed');
+      insert into public.note_folders(id,user_id,name) values('${NOTE_FOLDER}','${A}','General Notes');
+      insert into public.projects(id,user_id,title,description) values('${PROJECT}','${A}','Fixture project','A disposable project fixture');
+      insert into public.project_folders(id,user_id,project_id,name) values('${PROJECT_FOLDER}','${A}','${PROJECT}','Fixture project folder');
+      insert into public.project_documents(id,user_id,project_id,title,body) values('${PROJECT_DOCUMENT}','${A}','${PROJECT}','Fixture project document','Disposable project text');
+      insert into public.workspace_files(id,user_id,note_folder_id,file_name,mime_type,byte_size,storage_path) values('${WORKSPACE_FILE}','${A}','${NOTE_FOLDER}','Fixture.pdf','application/pdf',128,'${WORKSPACE_PATH}');
       insert into public.flashcards(id,user_id,subject_id,topic_id,front,back) values('${CARD}','${A}','${SUBJECT}','${TOPIC}','Fixture Q','Fixture A');
       insert into public.quizzes(id,user_id,subject_id,title) values('${QUIZ}','${A}','${SUBJECT}','Fixture quiz');
       insert into public.quiz_questions(id,user_id,quiz_id,topic_id,prompt,options,correct_index,correct_indices)
@@ -114,6 +158,121 @@ test('every private table: RLS, grants, A/B/anonymous isolation and immutable ow
       insert into public.couple_hearts(id,space_id,sender_id) values('${COUPLE_HEART}','${COUPLE_SPACE}','${A}');
       insert into public.couple_countdowns(id,space_id,created_by,title,target_at,timezone) values('${COUPLE_COUNTDOWN}','${COUPLE_SPACE}','${A}','Fixture countdown','2030-02-01T12:00:00Z','Asia/Kolkata');
     `)
+    const projectFolderNames = (
+      await db.query(
+        `select name from public.project_folders where project_id='${PROJECT}'`,
+      )
+    ).rows.map((row) => row.name)
+    for (const name of [
+      'Project Brief',
+      'Literature Review',
+      'Research Notes',
+      'Drafts',
+      'References',
+      'Final Submission',
+    ]) {
+      assert.ok(
+        projectFolderNames.includes(name),
+        `project default folder missing: ${name}`,
+      )
+    }
+    assert.equal(projectFolderNames.length, 7)
+    const projectTemplates = (
+      await db.query(
+        `select folder.name, document.title, document.body
+         from public.project_documents as document
+         join public.project_folders as folder
+           on folder.id = document.folder_id and folder.project_id = document.project_id
+         where document.project_id='${PROJECT}' and document.id <> '${PROJECT_DOCUMENT}'`,
+      )
+    ).rows
+    assert.equal(projectTemplates.length, 6)
+    assert.ok(projectTemplates.every((document) => document.body.length > 80))
+    assert.ok(
+      projectTemplates.every(
+        (document) =>
+          document.body.includes('\\n') === false && document.body.includes('\n'),
+      ),
+    )
+    await asUser(A)
+    const movedLegacyNote = await db.query(
+      `update public.private_notes set folder_id='${NOTE_FOLDER}'
+       where user_id='${A}' and title='Fixture note' and folder_id is null returning id`,
+    )
+    assert.equal(movedLegacyNote.rows.length, 1)
+    const preservedLegacyNote = (
+      await db.query(
+        `select body,folder_id from public.private_notes
+         where user_id='${A}' and title='Fixture note'`,
+      )
+    ).rows[0]
+    assert.equal(preservedLegacyNote.body, 'Disposable text')
+    assert.equal(preservedLegacyNote.folder_id, NOTE_FOLDER)
+    await db.query(
+      `insert into public.projects(id,user_id,title,description)
+       values('${AUTO_PROJECT}','${A}','RLS-created project','Created as authenticated user')`,
+    )
+    const authenticatedFolders = (
+      await db.query(
+        `select id,name from public.project_folders where project_id='${AUTO_PROJECT}'`,
+      )
+    ).rows
+    const authenticatedDocuments = (
+      await db.query(
+        `select title,body,folder_id from public.project_documents where project_id='${AUTO_PROJECT}'`,
+      )
+    ).rows
+    assert.equal(authenticatedFolders.length, 6)
+    assert.equal(authenticatedDocuments.length, 6)
+    assert.ok(
+      authenticatedDocuments.every(
+        (document) => document.folder_id && document.body.length > 80,
+      ),
+    )
+    await db.query(
+      `insert into storage.objects(id,bucket_id,owner_id,name)
+       values('${WORKSPACE_FILE}','private-media','${A}','${WORKSPACE_PATH}')`,
+    )
+    assert.equal(
+      (await db.query(`select id from storage.objects where id='${WORKSPACE_FILE}'`))
+        .rows.length,
+      1,
+      'owner can access their private workspace file',
+    )
+    await asUser(B)
+    assert.equal(
+      (
+        await db.query(
+          `update public.private_notes set folder_id='${NOTE_FOLDER}'
+           where user_id='${A}' and title='Fixture note' returning id`,
+        )
+      ).rows.length,
+      0,
+      'another account cannot move an existing private note',
+    )
+    assert.equal(
+      (await db.query(`select id from storage.objects where id='${WORKSPACE_FILE}'`))
+        .rows.length,
+      0,
+      'another account cannot read a private workspace file',
+    )
+    assert.equal(
+      (
+        await db.query(
+          `delete from storage.objects where id='${WORKSPACE_FILE}' returning id`,
+        )
+      ).rows.length,
+      0,
+      'another account cannot delete a private workspace file',
+    )
+    await assert.rejects(
+      db.query(
+        `insert into storage.objects(id,bucket_id,owner_id,name)
+         values('19191919-1919-4191-8191-191919191919','private-media','${B}','${WORKSPACE_PATH}')`,
+      ),
+      /row-level security|policy/i,
+      'a different account cannot claim another owner path',
+    )
     await asUser(A)
     await db.query(
       `select public.record_flashcard_review('${CARD}','${EVENT}','${EVENT}','good',0)`,
@@ -125,7 +284,7 @@ test('every private table: RLS, grants, A/B/anonymous isolation and immutable ow
 
     for (const [table, spec] of Object.entries(tables)) {
       const owner = spec.owner ?? 'user_id'
-      const where = `${owner}='${A}'`
+      const where = spec.where ? `${owner}='${A}' and ${spec.where}` : `${owner}='${A}'`
       await asUser(A)
       if (spec.serverOnly) {
         await assert.rejects(
@@ -210,7 +369,13 @@ test('every private table: RLS, grants, A/B/anonymous isolation and immutable ow
           1,
           `${table}: A can update allowed fields`,
         )
-        if (spec.delete !== false) {
+        if (spec.delete === 'restricted') {
+          await assert.rejects(
+            db.query(`delete from public.${table} where ${where} returning ${owner}`),
+            /foreign key/,
+            `${table}: folders with files cannot be deleted`,
+          )
+        } else if (spec.delete !== false) {
           await db.exec('begin;')
           try {
             assert.equal(
@@ -260,10 +425,25 @@ test('every private table: RLS, grants, A/B/anonymous isolation and immutable ow
         /row-level security/,
         `${table}: forged ownership denied`,
       )
-      if (!['subjects', 'media_assets'].includes(table)) {
+      if (
+        ![
+          'subjects',
+          'media_assets',
+          'note_folders',
+          'projects',
+          'curriculum_seed_state',
+        ].includes(table)
+      ) {
+        const crossOwnerValues =
+          table === 'workspace_files'
+            ? values.replace(
+                WORKSPACE_INSERT_PATH,
+                `${B}/17171717-1717-4171-8171-171717171717.pdf`,
+              )
+            : values
         await assert.rejects(
           db.query(
-            `insert into public.${table}(user_id,${columns}) values('${B}',${values})`,
+            `insert into public.${table}(user_id,${columns}) values('${B}',${crossOwnerValues})`,
           ),
           /foreign key/,
           `${table}: cross-owner parent denied`,

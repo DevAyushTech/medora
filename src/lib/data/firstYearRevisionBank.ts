@@ -40,14 +40,14 @@ export const firstYearFlashcards: readonly FirstYearFlashcardSeed[] = [
   },
   {
     key: 'histo-epithelium',
-    subject: 'Histology and Embryology',
+    subject: 'Histology, Embryology and Cytology',
     topic: 'Epithelial tissue: classification and functions',
     front: 'Does epithelium contain blood vessels?',
     back: 'No. Epithelium is avascular and receives nutrients by diffusion from the underlying connective tissue.',
   },
   {
     key: 'histo-germ-layers',
-    subject: 'Histology and Embryology',
+    subject: 'Histology, Embryology and Cytology',
     topic: 'Gastrulation and the three germ layers',
     front: 'Name the three primary embryonic germ layers.',
     back: 'Ectoderm, mesoderm and endoderm. They give rise to the body tissues and organ systems during development.',
@@ -96,14 +96,14 @@ export const firstYearFlashcards: readonly FirstYearFlashcardSeed[] = [
   },
   {
     key: 'biophysics-osmosis',
-    subject: 'Medical Biophysics',
+    subject: 'Medical Physics',
     topic: 'Diffusion, osmosis and membrane transport',
     front: 'What is osmosis?',
     back: 'Net movement of water across a selectively permeable membrane toward the side with the higher effective solute concentration.',
   },
   {
     key: 'biophysics-pressure',
-    subject: 'Medical Biophysics',
+    subject: 'Medical Physics',
     topic: 'Pressure, fluids and blood-flow principles',
     front: 'What is pressure?',
     back: 'Pressure is force applied per unit area: P = F/A. Its SI unit is the pascal (Pa).',
@@ -125,14 +125,14 @@ export const firstYearFlashcards: readonly FirstYearFlashcardSeed[] = [
   },
   {
     key: 'latin-brady',
-    subject: 'Latin and Medical Terminology',
+    subject: 'Latin Language',
     topic: 'Prefixes used in medical terminology',
     front: 'What does the prefix brady- mean?',
     back: 'Slow. For example, bradycardia means a slower-than-expected heart rate.',
   },
   {
     key: 'latin-hepat',
-    subject: 'Latin and Medical Terminology',
+    subject: 'Latin Language',
     topic: 'Greek and Latin roots for organs and systems',
     front: 'What does the combining form hepat/o mean?',
     back: 'Liver. For example, hepatitis refers to inflammation of the liver.',
@@ -153,14 +153,14 @@ export const firstYearFlashcards: readonly FirstYearFlashcardSeed[] = [
   },
   {
     key: 'nursing-hand-hygiene',
-    subject: 'Nursing and Fundamentals of Patient Care',
+    subject: 'General Patient Care',
     topic: 'Hand hygiene and standard infection precautions',
     front: 'When should healthcare workers perform hand hygiene?',
     back: 'Before touching a patient, before an aseptic task, after body-fluid exposure risk, after touching a patient, and after touching patient surroundings.',
   },
   {
     key: 'nursing-consent',
-    subject: 'Nursing and Fundamentals of Patient Care',
+    subject: 'General Patient Care',
     topic: 'Professional behaviour, consent and patient dignity',
     front: 'What makes informed consent valid?',
     back: 'The patient receives understandable relevant information, has decision-making capacity, decides voluntarily, and agrees to the proposed intervention.',
@@ -204,7 +204,7 @@ export const firstYearQuizBank: readonly FirstYearQuizSeed[] = [
   },
   {
     key: 'histology',
-    subject: 'Histology and Embryology',
+    subject: 'Histology, Embryology and Cytology',
     title: 'Year 1 · Histology and embryology essentials',
     description: 'Tissue organisation and the earliest stages of human development.',
     questions: [
@@ -382,7 +382,7 @@ export const firstYearQuizBank: readonly FirstYearQuizSeed[] = [
   },
   {
     key: 'biophysics',
-    subject: 'Medical Biophysics',
+    subject: 'Medical Physics',
     title: 'Year 1 · Medical biophysics',
     description: 'Membrane transport, pressure and medical measurement.',
     questions: [
@@ -478,7 +478,7 @@ export const firstYearQuizBank: readonly FirstYearQuizSeed[] = [
   },
   {
     key: 'latin',
-    subject: 'Latin and Medical Terminology',
+    subject: 'Latin Language',
     title: 'Year 1 · Medical terminology',
     description: 'Common roots, prefixes and anatomical language.',
     questions: [
@@ -549,7 +549,7 @@ export const firstYearQuizBank: readonly FirstYearQuizSeed[] = [
   },
   {
     key: 'patient-care',
-    subject: 'Nursing and Fundamentals of Patient Care',
+    subject: 'General Patient Care',
     title: 'Year 1 · Patient care and safety',
     description: 'Infection prevention, observations and patient dignity.',
     questions: [

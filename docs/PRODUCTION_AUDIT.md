@@ -1,89 +1,113 @@
-# MEDORA production audit
+# MEDORA production-readiness audit
 
-**Audit date:** 2026-10-28  
-**Scope:** repository implementation, migrations, Edge Function code, tests, CI,
-and deployment configuration. No hosted Supabase, Cloudflare Pages, or live AI
-provider credentials were available.
+- **Audit date:** 1 December 2026
+- **Repository:** DevAyushTech/medora
+- **Scope:** curriculum catalogue and provisioning, notes/files, project workspaces, private storage, RLS, CI, deployment readiness.
 
-## Executive summary
+## Product state
 
-MEDORA is a React/Vite SPA backed by Supabase Auth, Postgres/RLS, private
-Storage, and an optional authenticated `medora-tutor` Edge Function. The
-repository contains real persistence and server-side authorization rather than
-mock application data. Local verification passed after installing the locked
-dependencies:
+### Academic catalogue and study setup
 
-| Check                         | Result                             |
-| ----------------------------- | ---------------------------------- |
-| TypeScript                    | Passed                             |
-| ESLint                        | Passed                             |
-| Vitest unit/contract suite    | Passed: 20 files, 100 tests        |
-| Embedded PostgreSQL/RLS suite | Passed: 3 files                    |
-| Production build              | Passed                             |
-| Production dependency audit   | Passed with `npm audit --omit=dev` |
+- 90 disciplines are indexed from the published Chuvash State University 2025 General Medicine plan.
+- 79 catalogue entries have direct links to their official RPD pages. The remaining entries link to the official programme plan because that public page does not expose a direct RPD link for them.
+- 10 first-year foundation subjects and 131 topic nodes are preloaded.
+- 20 starter flashcards, 10 subject quizzes, and 30 explained MCQs are preloaded.
+- A weekday study roadmap is created from the first-year topic sequence.
+- The tutor uses English by default and the first-year General Medicine level. Russian translations are optional.
+- The catalogue does not invent semester placement. The public plan is a programme discipline index, not a verified cohort-specific semester timetable.
 
-The only actionable dependency finding was Zod in the reported vulnerable
-`4.6.5` range. The dependency and lockfile now require `^4.6.6` and resolve to
-4.6.7.
+### Notes and private file library
 
-## Architecture and implementation status
+On the first Notes visit, MEDORA provisions a subject path for every official catalogue entry plus any existing/custom subject. Each subject path contains:
 
-| Area             | Finding                                                                                                                                                                   | Severity |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| Frontend         | React 19/Vite SPA with typed data-access modules, reusable UI components, and route-level lazy loading.                                                                   | —        |
-| Routing          | React Router protected `/app/*` routes, PKCE callback/recovery routes, explicit 404, and a deliberate non-loading notes placeholder.                                      | —        |
-| Authentication   | Session restoration uses tab-scoped `sessionStorage`, revalidates with `auth.getUser()`, and requires an owned profile before rendering private routes.                   | —        |
-| Database         | Timestamped additive migrations define ownership-safe composite foreign keys, indexes, constraints, RPCs, and immutable quiz/review state.                                | —        |
-| RLS              | Application tables and private media policies bind access to `auth.uid()`; local tests cover owner, second-user, anonymous, and forged-ownership cases.                   | —        |
-| Storage          | `private-media` is non-public and uses owner UUID paths, managed media rows, file restrictions, and birthday release gating.                                              | —        |
-| Edge Function    | Tutor requests validate Auth server-side, fetch context through the user-scoped client, reserve quota atomically, bound provider attempts, and finalize usage once.       | —        |
-| AI providers     | Groq primary/OpenRouter fallback is server-configured, bounded to one fallback attempt, and never exposes provider secrets to the browser.                                | —        |
-| Study data       | Subjects, topics, tasks, flashcards, spaced repetition, quizzes, attempts, birthday content, and preferences are persisted through Supabase.                              | —        |
-| Error handling   | User-facing errors are fixed, non-sensitive messages; provider diagnostics and full prompts are not returned or logged.                                                   | —        |
-| Accessibility/UI | Shared semantic controls, focusable dialogs, responsive layout rules, reduced-motion support, loading/error/empty states, and keyboard-oriented interactions are present. | —        |
-| Testing/CI       | CI runs typecheck, lint, Vitest, embedded database authorization tests, formatting, dependency audit, and build.                                                          | —        |
-| Deployment       | Cloudflare Pages build/output, SPA redirects, security headers, Supabase migration, Auth, Edge Function, and backup procedures are documented.                            | —        |
+- Lecture Notes
+- Practical & Lab
+- Exam Revision
+- Official Course Materials
 
-## Prioritized findings
+The first visit also seeds:
 
-### P0 — none found in repository review
+- One official programme/RPD reference note per catalogue subject.
+- One curated first-year starter study guide per mapped first-year subject.
+- Existing notes without a folder are assigned to General Notes without changing their content.
+- Direct RPD URLs where the published plan provides them.
 
-No frontend service-role key, disabled RLS, unauthenticated tutor proxy,
-cross-user ownership bypass, or fabricated production data was found.
+Users can write/edit notes, create nested folders, and upload supported PDF, Office, image, text, MP3 audio, and archive files. The per-file size ceiling is 50 MiB. Files larger than 6 MiB use TUS chunked uploads with retry delays and progress feedback. File opening uses short-lived signed URLs; the Storage bucket remains private.
 
-### P1 — external release gates
+### Project workspaces
 
-1. **Hosted authorization and Storage behavior remain unverified.** Local PGlite
-   tests pass, but they do not emulate hosted Supabase Auth, PostgREST, Storage,
-   signed URLs, or email delivery. Run
-   `npm run test:security:required` against a disposable two-user project.
-2. **Live Edge Function/provider behavior remains unverified.** Provider secrets,
-   tutor access, deployment, timeout behavior, and fallback require a controlled
-   disposable-project test before enabling the feature.
-3. **Backup and restore remain unverified.** Confirm Supabase backup/PITR,
-   encrypted export ownership, and a disposable restore rehearsal before launch.
+Each project has its own owner-scoped folder tree. New projects automatically receive six folders:
 
-### P2 — product scope and operational improvements
+1. Project Brief
+2. Literature Review
+3. Research Notes
+4. Drafts
+5. References
+6. Final Submission
 
-1. `/app/notes` is intentionally a non-loading placeholder. The underlying table
-   and RLS exist, but notes CRUD is not a released feature.
-2. No browser E2E suite is present. Add a controlled Playwright suite for login,
-   protected navigation, workspace CRUD, quiz submission, and birthday release
-   only when disposable credentials and a test project are available.
-3. The build reports a warning for the shared entry chunk being over 500 kB.
-   Feature routes are already lazy-loaded; measure the production bundle before
-   introducing further splitting or dependency changes.
+Each folder is seeded with an editable writing template. Project documents and files are linked by owner/project/folder constraints and are not shared across projects or accounts.
 
-### P3 — optional polish
+### Birthday Space
 
-Review monitoring integration, release dashboards, and formal restore runbooks
-after the external deployment gates are complete. No fake health endpoint or
-unsupported compliance claim should be added.
+Birthday Space has been removed from application routes, navigation, and client feature code. Historical database migrations, tables, and release-gated policies are retained to avoid destroying previously stored private records. No birthday data is shown in the current app.
 
-## Required release evidence
+## Security and reliability controls
 
-Before production deployment, complete the launch stop conditions in
-[`DEPLOYMENT.md`](../DEPLOYMENT.md), including disposable hosted RLS/Storage
-tests, exact Auth redirects, trusted birthday setup, backup/restore rehearsal,
-and controlled live tutor testing if AI is enabled. This audit intentionally
-does not claim those external checks passed.
+- Supabase Auth remains the identity source; browser sessions use tab-scoped session storage.
+- Notes, folders, projects, project documents, and file metadata are owner-scoped by RLS.
+- Composite foreign keys enforce ownership and parent/project relationships.
+- Storage objects use generated owner-prefixed paths, a private bucket, MIME/extension allowlists, a 50 MiB bucket limit, and short-lived signed URLs.
+- Large-file uploads use TUS chunking and retry delays; UI reports progress and partial-upload failures.
+- File opens create the browser tab synchronously before requesting a signed URL to avoid popup-blocker failures.
+- Workspace list reads use cursor pagination instead of silently truncating at PostgREST's default 1,000-row limit.
+- Project deletion removes attachment objects and metadata in bounded batches.
+- Default project folders and starter documents are created by an RLS-tested database trigger.
+- Starter note/task/flashcard/quiz seeding uses stable identifiers and conflict-safe writes to reduce duplicate records across tabs.
+- The curriculum source watch is scheduled weekly and checks the published plan's known subject titles and direct RPD links. If a source entry disappears or the source is unavailable, it opens a review issue instead of silently inventing replacements. The local desktop's direct Node fetch timed out at 25 seconds during this audit; the first scheduled GitHub run remains pending.
+
+## Content limits that must remain explicit
+
+The public ChuvSU plan exposes discipline names, curriculum blocks, and links to official RPD materials. It does not provide a complete cohort-specific semester timetable or a single downloadable set of all lecture notes. MEDORA currently contains:
+
+- The full 90-subject programme index and per-subject folder paths.
+- Official reference notes and direct RPD links where published.
+- Curated first-year foundation topic paths and starter revision content.
+
+It does **not** yet mirror every RPD PDF or provide a fully authored, internally stored A-to-Z lecture-note set for all 90 subjects and all six years. The external official RPD documents remain the authoritative source for those detailed course topics. The app must not claim otherwise.
+
+## Verification
+
+The repository is pinned to Node.js 24.15.0 in .nvmrc and package.json engines. The connected desktop currently runs Node.js 24.11.0, so npm reports engine warnings; GitHub Actions uses the pinned 24.15.0 runtime. Upgrade the local runtime before using it as the production build environment.
+
+The latest local verification completed after a clean npm install:
+
+- `npm ci --ignore-scripts` — 287 packages installed; npm audit reported 0 vulnerabilities.
+- `npm run typecheck` — passed.
+- `npm run lint` — passed.
+- `npm test -- --run` — 95 tests passed across 20 files.
+- `npm run test:db` — 4 PostgreSQL/RLS suites passed.
+- `npm run build` — passed.
+- `npm run format:check` — passed.
+- `npm audit --audit-level=high` — 0 vulnerabilities.
+- `git diff --check` — passed.
+
+The production build currently emits a non-blocking chunk-size warning: the main JavaScript chunk is 651.79 kB before gzip (190.15 kB gzipped). Feature pages and the notes/projects service are already lazy-loaded into separate chunks; further vendor splitting can be evaluated without changing runtime order.
+
+The desktop runtime is Node.js 24.11.0, below the repository's pinned Node.js 24.15.0 requirement, so npm emitted engine warnings during local install. CI is configured to use .nvmrc. The local `curriculum:check` network fetch timed out, so the first scheduled GitHub source-watch run remains pending.
+
+The embedded database suite verifies migrations, owner isolation, cross-user file access, project folder/template creation under an authenticated user, and transaction/RLS contracts. It does not emulate hosted Supabase Auth, PostgREST, Storage HTTP behavior, or real email delivery.
+
+The separate `npm run test:security:required` suite must be run against a disposable hosted Supabase project before production release. It is not considered passed when its required environment variables are absent.
+
+## Production blockers / external verification
+
+This repository audit cannot certify the live service without access to the target Supabase and Cloudflare projects. The connected Supabase account does not currently list a MEDORA project, so no hosted migration, Auth, PostgREST, Storage, or two-user security test has been performed. Only .env.example exists in the repository workspace; the required Supabase and Cloudflare environment variables are absent, and Wrangler, Supabase CLI, Docker, and psql are not installed here. The existing Cloudflare Pages deployment has not been verified or updated from this workspace. Before calling MEDORA production-ready:
+
+1. Apply the migrations to a disposable Supabase project, then run the required two-user security suite.
+2. Verify Storage uploads, TUS retry behavior, signed URL expiry, and deletion against hosted Supabase Storage.
+3. Configure the production Supabase URL and publishable key in Cloudflare Pages; keep service-role and AI provider secrets server-side only.
+4. Deploy the Edge Function and test authenticated tutor requests, quota limits, provider failures, and safety boundaries with real configured provider credentials.
+5. Verify Cloudflare deployment, custom domain, HTTPS, Auth redirect allowlists, email delivery, backup/restore, and operational monitoring.
+6. Confirm the student's actual intake-year curriculum and current RPD documents with the university; do not infer semester ordering from the 2025 plan.
+
+No test suite can prove the absence of every bug. Production status should be claimed only after these external integration and release gates pass.

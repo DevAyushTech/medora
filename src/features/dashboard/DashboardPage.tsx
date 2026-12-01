@@ -108,7 +108,7 @@ export function DashboardPage() {
                   Set up your first subject <ArrowRight className="size-4" />
                 </Link>
               }
-              description="Your first-year General Medicine subjects and topic map are loaded automatically. Choose a topic to begin."
+              description="Your ChuvSU General Medicine subject catalogue, Year 1 foundation topics, revision cards and quizzes are prepared automatically. Choose a subject to begin."
               title="Your MBBS workspace is ready"
             />
           ) : (
