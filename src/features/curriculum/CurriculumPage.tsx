@@ -37,52 +37,6 @@ import {
 } from '../../lib/data/study'
 import type { SubjectColor, TopicStatus } from '../../types/database'
 
-const suggestedSubjects = [
-  'Anatomy',
-  'Histology and Embryology',
-  'Medical Biology',
-  'Medical Chemistry',
-  'Biophysics',
-  'Latin and Medical Terminology',
-  'Physiology',
-  'Biochemistry',
-]
-const firstYearStarterSubjects = [
-  {
-    name: 'Anatomy',
-    description:
-      'Human body structure, anatomical terminology, and regional relationships.',
-    color: 'sage' as SubjectColor,
-  },
-  {
-    name: 'Histology and Embryology',
-    description:
-      'Microscopic structure of tissues and the foundations of human development.',
-    color: 'teal' as SubjectColor,
-  },
-  {
-    name: 'Medical Biology',
-    description:
-      'Cell biology, genetics, and biological foundations relevant to medicine.',
-    color: 'navy' as SubjectColor,
-  },
-  {
-    name: 'Medical Chemistry',
-    description: 'Chemical principles and reactions used in the medical sciences.',
-    color: 'sand' as SubjectColor,
-  },
-  {
-    name: 'Biophysics',
-    description:
-      'Physical principles and measurement methods used in biological systems.',
-    color: 'plum' as SubjectColor,
-  },
-  {
-    name: 'Latin and Medical Terminology',
-    description: 'Latin roots, prefixes, suffixes, and standard medical vocabulary.',
-    color: 'sage' as SubjectColor,
-  },
-]
 const blankSubject = { name: '', description: '', color: 'sage' as SubjectColor }
 
 function topicContextHref(
@@ -112,7 +66,6 @@ export function CurriculumPage() {
   const [editingSubjectId, setEditingSubjectId] = useState<string | null>(null)
   const [subjectForm, setSubjectForm] = useState(blankSubject)
   const [subjectError, setSubjectError] = useState('')
-  const [curriculumNotice, setCurriculumNotice] = useState('')
   const [subjectFormOpen, setSubjectFormOpen] = useState(false)
   const [subjectQuery, setSubjectQuery] = useState('')
   const [topicForm, setTopicForm] = useState({
@@ -313,41 +266,6 @@ export function CurriculumPage() {
     }
   }
 
-  async function addFirstYearStarterSet() {
-    if (!data) return
-    setPending(true)
-    setSubjectError('')
-    setCurriculumNotice('')
-    const existingNames = new Set(
-      data.subjects.map((subject) => subject.name.trim().toLocaleLowerCase()),
-    )
-    let added = 0
-    try {
-      for (const subject of firstYearStarterSubjects) {
-        if (existingNames.has(subject.name.toLocaleLowerCase())) continue
-        await createSubject({ ...subject, position: activeSubjects.length + added })
-        existingNames.add(subject.name.toLocaleLowerCase())
-        added += 1
-      }
-      setCurriculumNotice(
-        added
-          ? `Added ${added} first-year foundation subjects. You can rename or remove any subject to match the current university timetable.`
-          : 'These starter subjects are already in your curriculum.',
-      )
-      await workspace.reload()
-    } catch (error) {
-      setSubjectError(
-        studyErrorMessage(
-          error,
-          'The starter subjects could not all be added. Reload to check what was saved.',
-        ),
-      )
-      await workspace.reload()
-    } finally {
-      setPending(false)
-    }
-  }
-
   return (
     <DataState
       error={workspace.error}
@@ -357,9 +275,9 @@ export function CurriculumPage() {
       {data ? (
         <>
           <PageHeading
-            description="Shape a curriculum around your actual timetable, university, and confidence—not a presumed syllabus."
-            eyebrow="Curriculum workspace"
-            title="Build your own map."
+            description="Ten subjects, more than 100 topics, a starter revision deck, subject quizzes and a weekday study roadmap are loaded automatically. No setup is needed."
+            eyebrow="Year 1 · General Medicine"
+            title="Your curriculum is ready."
           />
           <div className="grid gap-6 xl:grid-cols-[minmax(17rem,0.8fr)_minmax(0,1.6fr)]">
             <Card>
@@ -367,7 +285,7 @@ export function CurriculumPage() {
                 <div>
                   <h2 className="text-lg font-semibold text-clinical-navy">Subjects</h2>
                   <p className="mt-1 text-sm text-ink-muted">
-                    Only add what belongs to your course.
+                    Preloaded subjects and topics for your first year.
                   </p>
                 </div>
                 <BookOpen className="size-5 text-muted-teal" />
@@ -412,7 +330,7 @@ export function CurriculumPage() {
                 ))}
                 {!activeSubjects.length ? (
                   <p className="rounded-xl bg-warm-ivory px-3 py-4 text-sm text-ink-muted">
-                    No subjects yet. Add one below or select a suggestion.
+                    Your curriculum is being prepared. Refresh this page in a moment.
                   </p>
                 ) : null}
                 {activeSubjects.length > 0 && !visibleSubjects.length ? (
@@ -446,47 +364,6 @@ export function CurriculumPage() {
                     </div>
                   </details>
                 ) : null}
-                <div className="border-t border-ink/10 pt-4">
-                  <div className="mb-3 space-y-2">
-                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">
-                      First-year MBBS starter set
-                    </p>
-                    <p className="text-xs leading-relaxed text-ink-muted">
-                      Common foundation subjects only—not a verified university
-                      timetable. Existing subjects are kept and duplicates are skipped.
-                    </p>
-                    <Button
-                      disabled={pending}
-                      onClick={() => void addFirstYearStarterSet()}
-                    >
-                      {pending ? 'Adding subjects…' : 'Add first-year starter subjects'}
-                    </Button>
-                    {curriculumNotice ? (
-                      <p className="text-sm text-muted-teal" role="status">
-                        {curriculumNotice}
-                      </p>
-                    ) : null}
-                  </div>
-                  <p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">
-                    Add one subject
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {suggestedSubjects.map((name) => (
-                      <button
-                        className="min-h-11 rounded-full border border-ink/10 px-3 py-1.5 text-xs text-ink-muted hover:border-muted-teal hover:text-clinical-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-muted-teal"
-                        key={name}
-                        onClick={() => {
-                          setSubjectForm({ ...blankSubject, name })
-                          setEditingSubjectId(null)
-                          setSubjectFormOpen(true)
-                        }}
-                        type="button"
-                      >
-                        + {name}
-                      </button>
-                    ))}
-                  </div>
-                </div>
               </CardContent>
             </Card>
 

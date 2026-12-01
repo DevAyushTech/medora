@@ -256,9 +256,9 @@ export function StudyPlanPage() {
       {data ? (
         <>
           <PageHeading
-            description="Plan what matters today, then let the workspace stay honest about what was actually completed."
-            eyebrow="Study planner"
-            title="A plan you can return to."
+            description="A suggested weekday sequence is preloaded across your first-year topics. Move dates around to fit your real lecture timetable and mark each session complete as you study."
+            eyebrow="Year 1 · Study roadmap"
+            title="Your study plan is ready."
           />
           <Card className="mb-6">
             <CardHeader className="flex items-start justify-between gap-4">

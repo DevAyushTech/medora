@@ -495,8 +495,8 @@ export function QuizzesPage() {
       {(hasLoaded || status === 'ready') && workspace.data ? (
         <>
           <PageHeading
-            description="Write your own practice questions and use them as a quiet rehearsal—not a claim about official examinations."
-            eyebrow="Quiz practice"
+            description="Nine first-year subject quizzes are ready, with explanations for every answer. Use them for practice, not as a prediction of official examination questions."
+            eyebrow="Year 1 · Quiz practice"
             title="Practice with intention."
           />
           <Card className="mb-6 border-muted-teal/30 bg-soft-teal/20">

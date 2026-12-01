@@ -5,13 +5,11 @@ import type { RouteObject } from 'react-router-dom'
 import { AppShell } from '../components/layout/AppShell'
 import { LoadingState } from '../components/ui/LoadingState'
 import { LoginPage } from '../features/auth/LoginPage'
-import { FeaturePlaceholderPage } from '../features/dashboard/FeaturePlaceholderPage'
 import { NotFoundPage } from './NotFoundPage'
 import { RequireAuth } from '../features/auth/AuthBoundary'
 import { CallbackPage } from '../features/auth/CallbackPage'
 import { ResetPasswordPage, UpdatePasswordPage } from '../features/auth/PasswordPages'
 import {
-  BirthdayPage,
   CurriculumPage,
   DashboardPage,
   FlashcardsPage,
@@ -112,17 +110,6 @@ export const routes: RouteObject[] = [
             path: 'quizzes/:quizId/history',
             element: lazyPage(QuizHistoryPage),
           },
-          {
-            path: 'notes',
-            element: (
-              <FeaturePlaceholderPage
-                title="Private notes"
-                description="Private notes are not included in this release. This route does not load or store note content."
-              />
-            ),
-          },
-          { path: 'birthday', element: lazyPage(BirthdayPage) },
-          { path: 'memories', element: lazyPage(BirthdayPage) },
           { path: 'ai-tutor', element: lazyPage(TutorPage) },
           {
             path: 'settings',

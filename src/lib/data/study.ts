@@ -9,6 +9,8 @@ import type {
 } from '../../types/database'
 import { supabase } from '../supabase/client'
 import { StudyDataError } from '../errors'
+import { firstYearCurriculum, curriculumSeedSummary } from './firstYearCurriculum'
+import { firstYearFlashcards, firstYearQuizBank } from './firstYearRevisionBank'
 export { StudyDataError } from '../errors'
 
 export type Profile = Database['public']['Tables']['profiles']['Row']
@@ -101,6 +103,331 @@ async function currentUserId() {
   return data.user.id
 }
 
+const curriculumSeededUsers = new Map<string, Promise<void>>()
+
+async function stableSeedUuid(value: string) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
+  const bytes = new Uint8Array(digest).slice(0, 16)
+  bytes[6] = (bytes[6] & 0x0f) | 0x50
+  bytes[8] = (bytes[8] & 0x3f) | 0x80
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0'))
+  return `${hex.slice(0, 4).join('')}-${hex.slice(4, 6).join('')}-${hex.slice(6, 8).join('')}-${hex.slice(8, 10).join('')}-${hex.slice(10, 16).join('')}`
+}
+
+function studyLocalDate(timeZone: string) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date())
+  const value = Object.fromEntries(parts.map((part) => [part.type, part.value]))
+  return `${value.year}-${value.month}-${value.day}`
+}
+
+function studyPlanDueDate(startDate: string, weekdayOffset: number) {
+  const [year, month, day] = startDate.split('-').map(Number)
+  const date = new Date(Date.UTC(year, month - 1, day))
+  while (date.getUTCDay() === 0 || date.getUTCDay() === 6)
+    date.setUTCDate(date.getUTCDate() + 1)
+  let remaining = weekdayOffset
+  while (remaining > 0) {
+    date.setUTCDate(date.getUTCDate() + 1)
+    if (date.getUTCDay() !== 0 && date.getUTCDay() !== 6) remaining -= 1
+  }
+  return date.toISOString().slice(0, 10)
+}
+
+/**
+ * Provision the first-year General Medicine map once per authenticated account.
+ * Upserts ignore existing rows, so personal progress and renamed records survive.
+ */
+export async function ensureFirstYearCurriculum() {
+  const client = requireClient()
+  const userId = await currentUserId()
+  const existingPromise = curriculumSeededUsers.get(userId)
+  if (existingPromise) return existingPromise
+
+  const seedPromise = (async () => {
+    const { data: preferences, error: preferencesError } = await client
+      .from('user_preferences')
+      .select('university,program,timezone')
+      .eq('user_id', userId)
+      .single()
+    if (preferencesError || !preferences)
+      throw new StudyDataError('Your study profile could not be prepared.')
+
+    const preferenceUpdates: {
+      university?: string
+      program?: string
+      timezone?: string
+    } = {}
+    if (!preferences.university.trim())
+      preferenceUpdates.university = curriculumSeedSummary.university
+    if (!preferences.program.trim() || preferences.program === 'MBBS')
+      preferenceUpdates.program = 'General Medicine (31.05.01)'
+    if (preferences.timezone === 'UTC')
+      preferenceUpdates.timezone = curriculumSeedSummary.timezone
+    if (Object.keys(preferenceUpdates).length) {
+      const { error } = await client
+        .from('user_preferences')
+        .update(preferenceUpdates)
+        .eq('user_id', userId)
+      if (error) throw new StudyDataError('Your study profile could not be prepared.')
+    }
+
+    const { data: currentSubjects, error: subjectReadError } = await client
+      .from('subjects')
+      .select('id,name')
+      .eq('user_id', userId)
+    if (subjectReadError || !currentSubjects)
+      throw new StudyDataError('Your preloaded curriculum could not be read.')
+
+    const existingNames = new Set(
+      currentSubjects.map((subject) => subject.name.trim().toLocaleLowerCase()),
+    )
+    const missingSubjects = firstYearCurriculum
+      .filter((subject) => !existingNames.has(subject.name.toLocaleLowerCase()))
+      .map((subject) => ({
+        user_id: userId,
+        name: subject.name,
+        description: subject.description,
+        color: subject.color,
+        position: firstYearCurriculum.indexOf(subject),
+      }))
+
+    if (missingSubjects.length) {
+      const { error } = await client.from('subjects').upsert(missingSubjects, {
+        onConflict: 'user_id,name',
+        ignoreDuplicates: true,
+      })
+      if (error) throw new StudyDataError('Your preloaded subjects could not be saved.')
+    }
+
+    const { data: seededSubjects, error: seededSubjectError } = await client
+      .from('subjects')
+      .select('id,name')
+      .eq('user_id', userId)
+    if (seededSubjectError || !seededSubjects)
+      throw new StudyDataError('Your preloaded subjects could not be loaded.')
+
+    const subjectIds = new Map(
+      seededSubjects.map((subject) => [
+        subject.name.trim().toLocaleLowerCase(),
+        subject.id,
+      ]),
+    )
+    const { data: currentTopics, error: topicReadError } = await client
+      .from('topics')
+      .select('id,subject_id,title')
+      .eq('user_id', userId)
+    if (topicReadError || !currentTopics)
+      throw new StudyDataError('Your preloaded topics could not be read.')
+
+    const existingTopicKeys = new Set(
+      currentTopics.map(
+        (topic) => `${topic.subject_id}:${topic.title.trim().toLocaleLowerCase()}`,
+      ),
+    )
+    const topicRows = firstYearCurriculum.flatMap((subject, subjectIndex) => {
+      const subjectId = subjectIds.get(subject.name.toLocaleLowerCase())
+      if (!subjectId) return []
+      return subject.topics.flatMap((title, position) => {
+        const key = `${subjectId}:${title.toLocaleLowerCase()}`
+        if (existingTopicKeys.has(key)) return []
+        return [
+          {
+            user_id: userId,
+            subject_id: subjectId,
+            title,
+            position: position + subjectIndex * 100,
+            status: 'not_started' as const,
+          },
+        ]
+      })
+    })
+
+    if (topicRows.length) {
+      const { error } = await client.from('topics').upsert(topicRows, {
+        onConflict: 'user_id,subject_id,title',
+        ignoreDuplicates: true,
+      })
+      if (error) throw new StudyDataError('Your preloaded topics could not be saved.')
+    }
+
+    const { data: allTopics, error: allTopicsError } = await client
+      .from('topics')
+      .select('id,subject_id,title')
+      .eq('user_id', userId)
+    if (allTopicsError || !allTopics)
+      throw new StudyDataError('Your preloaded study topics could not be loaded.')
+    const topicIds = new Map(
+      allTopics.map((topic) => [
+        `${topic.subject_id}:${topic.title.trim().toLocaleLowerCase()}`,
+        topic.id,
+      ]),
+    )
+
+    const { data: existingSeedCards, error: seedCardReadError } = await client
+      .from('flashcards')
+      .select('tags')
+      .eq('user_id', userId)
+      .contains('tags', ['medora-year1'])
+    if (seedCardReadError || !existingSeedCards)
+      throw new StudyDataError('Your starter flashcard library could not be checked.')
+    const existingCardKeys = new Set(
+      existingSeedCards.flatMap((card) =>
+        card.tags.filter((tag) => tag !== 'medora-year1'),
+      ),
+    )
+    const readyFlashcards = firstYearFlashcards.flatMap((card) => {
+      const subjectId = subjectIds.get(card.subject.toLocaleLowerCase())
+      const topicId = subjectId
+        ? topicIds.get(`${subjectId}:${card.topic.toLocaleLowerCase()}`)
+        : undefined
+      if (!subjectId || !topicId || existingCardKeys.has(card.key)) return []
+      return [
+        {
+          user_id: userId,
+          subject_id: subjectId,
+          topic_id: topicId,
+          front: card.front,
+          back: card.back,
+          tags: ['medora-year1', card.key],
+          flagged: false,
+        },
+      ]
+    })
+    if (readyFlashcards.length) {
+      const { error } = await client.from('flashcards').insert(readyFlashcards)
+      if (error)
+        throw new StudyDataError(
+          'Your starter flashcard library could not be prepared.',
+        )
+    }
+
+    const quizIds = new Map<string, string>()
+    const quizRows = await Promise.all(
+      firstYearQuizBank.map(async (quiz) => {
+        const subjectId = subjectIds.get(quiz.subject.toLocaleLowerCase())
+        if (!subjectId) return null
+        const id = await stableSeedUuid(`${userId}:medora-year1-quiz:${quiz.key}`)
+        quizIds.set(quiz.key, id)
+        return {
+          id,
+          user_id: userId,
+          subject_id: subjectId,
+          title: quiz.title,
+          description: quiz.description,
+          source: 'sample' as const,
+          pass_threshold: 0.7,
+        }
+      }),
+    )
+    const readyQuizzes = quizRows.filter((row) => row !== null)
+    if (readyQuizzes.length) {
+      const { error } = await client.from('quizzes').upsert(readyQuizzes, {
+        onConflict: 'id',
+        ignoreDuplicates: true,
+      })
+      if (error)
+        throw new StudyDataError('Your starter quiz library could not be prepared.')
+    }
+
+    const questionRows = await Promise.all(
+      firstYearQuizBank.flatMap((quiz) =>
+        quiz.questions.map(async (question, position) => {
+          const subjectId = subjectIds.get(quiz.subject.toLocaleLowerCase())
+          const quizId = quizIds.get(quiz.key)
+          const topicId = subjectId
+            ? topicIds.get(`${subjectId}:${question.topic.toLocaleLowerCase()}`)
+            : undefined
+          if (!quizId || !topicId) return null
+          return {
+            id: await stableSeedUuid(`${userId}:medora-year1-question:${question.key}`),
+            user_id: userId,
+            quiz_id: quizId,
+            topic_id: topicId,
+            question_type: 'single_choice' as const,
+            prompt: question.prompt,
+            options: [...question.options],
+            correct_index: question.correctIndex,
+            correct_indices: [question.correctIndex],
+            explanation: question.explanation,
+            marks: 1,
+            position,
+          }
+        }),
+      ),
+    )
+    const readyQuestions = questionRows.filter((row) => row !== null)
+    if (readyQuestions.length) {
+      const { error } = await client.from('quiz_questions').upsert(readyQuestions, {
+        onConflict: 'id',
+        ignoreDuplicates: true,
+      })
+      if (error)
+        throw new StudyDataError('Your starter question bank could not be prepared.')
+    }
+
+    const topicSequence: { subject: string; title: string }[] = []
+    const subjectQueues = firstYearCurriculum.map((subject) => ({
+      name: subject.name,
+      topics: [...subject.topics],
+    }))
+    while (subjectQueues.some((subject) => subject.topics.length)) {
+      for (const subject of subjectQueues) {
+        const title = subject.topics.shift()
+        if (title) topicSequence.push({ subject: subject.name, title })
+      }
+    }
+    const today = studyLocalDate(curriculumSeedSummary.timezone)
+    const planRows = await Promise.all(
+      topicSequence.map(async (topic, index) => {
+        const subjectId = subjectIds.get(topic.subject.toLocaleLowerCase())
+        const topicId = subjectId
+          ? topicIds.get(`${subjectId}:${topic.title.toLocaleLowerCase()}`)
+          : undefined
+        if (!subjectId || !topicId) return null
+        return {
+          id: await stableSeedUuid(
+            `${userId}:medora-year1-plan:${topic.subject}:${topic.title}`,
+          ),
+          user_id: userId,
+          subject_id: subjectId,
+          topic_id: topicId,
+          title: `Study: ${topic.title}`,
+          description: `${topic.subject}. Review your lecture material, use the MEDORA tutor for clarification, then revise with the subject flashcards and practice quiz. This is a suggested study sequence, not an official university timetable.`,
+          due_date: studyPlanDueDate(today, index),
+          due_time: null,
+          completed: false,
+          status: 'pending' as const,
+          priority: 'medium' as const,
+          estimated_minutes: 45,
+          actual_minutes: null,
+        }
+      }),
+    )
+    const readyPlanRows = planRows.filter((row) => row !== null)
+    if (readyPlanRows.length) {
+      const { error } = await client.from('study_tasks').upsert(readyPlanRows, {
+        onConflict: 'id',
+        ignoreDuplicates: true,
+      })
+      if (error)
+        throw new StudyDataError('Your suggested study roadmap could not be prepared.')
+    }
+  })()
+
+  curriculumSeededUsers.set(userId, seedPromise)
+  try {
+    await seedPromise
+  } catch (error) {
+    curriculumSeededUsers.delete(userId)
+    throw error
+  }
+}
+
 // Cursor pagination avoids the provider's default row cap silently corrupting totals.
 export async function collectPages<T extends { id: string }>(
   page: (after: string | null) => PromiseLike<{ data: T[] | null; error: unknown }>,
@@ -124,6 +451,7 @@ export async function collectPages<T extends { id: string }>(
 }
 
 export async function loadWorkspace(signal?: AbortSignal): Promise<WorkspaceData> {
+  await ensureFirstYearCurriculum()
   const client = requireClient()
   const requestSignal = signal ?? new AbortController().signal
   function pages<T extends 'subjects' | 'topics' | 'study_tasks'>(table: T) {

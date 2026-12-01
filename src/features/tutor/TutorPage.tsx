@@ -916,7 +916,8 @@ export function TutorPage() {
                       <BookOpen className="mt-0.5 size-5 shrink-0 text-red-800" />
                       <p className="text-sm leading-relaxed text-red-950">
                         The tutor server or provider is not configured. Your flashcards,
-                        quizzes, planner, and birthday space remain available.
+                        quizzes, planner, and your saved study progress remain
+                        available.
                       </p>
                     </div>
                   </CardContent>

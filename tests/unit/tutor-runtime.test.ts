@@ -38,7 +38,7 @@ describe('tutor runtime boundaries', () => {
     expect(systemInstruction).toContain(
       'Do not add Russian translations unless requested',
     )
-    expect(systemInstruction).toContain('Default to first-year MBBS level')
+    expect(systemInstruction).toContain('Default to first-year General Medicine level')
   })
 
   it('accepts only validated generated artifacts and rejects non-object JSON', () => {
