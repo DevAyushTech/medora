@@ -3,6 +3,14 @@ import { chuvsu2025Subjects } from './chuvsuOfficialPlan2025'
 import { loadProjectsWorkspace, loadNotesWorkspace } from './notesProjects'
 import { loadWorkspace } from './study'
 
+const NCBI_PROXY_PATH = '/api/ncbi'
+
+function ncbiEndpoint(endpoint: string, params: URLSearchParams) {
+  const request = new URLSearchParams(params)
+  request.set('endpoint', endpoint)
+  return `${NCBI_PROXY_PATH}?${request.toString()}`
+}
+
 export type WorkspaceSearchKind =
   | 'Subject'
   | 'Topic'
@@ -252,10 +260,10 @@ export async function searchPubMed(
     retmax: '12',
     sort: 'date',
   })
-  const searchResponse = await fetch(
-    `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?${searchParams.toString()}`,
-    { headers: { Accept: 'application/json' }, signal: requestSignal },
-  )
+  const searchResponse = await fetch(ncbiEndpoint('esearch.fcgi', searchParams), {
+    headers: { Accept: 'application/json' },
+    signal: requestSignal,
+  })
   if (!searchResponse.ok) {
     throw new Error('PubMed search is temporarily unavailable. Please try again.')
   }
@@ -268,10 +276,10 @@ export async function searchPubMed(
     id: ids.join(','),
     retmode: 'json',
   })
-  const summaryResponse = await fetch(
-    `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?${summaryParams.toString()}`,
-    { headers: { Accept: 'application/json' }, signal: requestSignal },
-  )
+  const summaryResponse = await fetch(ncbiEndpoint('esummary.fcgi', summaryParams), {
+    headers: { Accept: 'application/json' },
+    signal: requestSignal,
+  })
   if (!summaryResponse.ok) {
     throw new Error('PubMed found results, but their details could not be loaded.')
   }
@@ -319,13 +327,10 @@ export async function fetchPubMedAbstract(
     id: pmid,
     retmode: 'xml',
   })
-  const response = await fetch(
-    `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?${params.toString()}`,
-    {
-      headers: { Accept: 'application/xml' },
-      signal: signal ?? AbortSignal.timeout(15000),
-    },
-  )
+  const response = await fetch(ncbiEndpoint('efetch.fcgi', params), {
+    headers: { Accept: 'application/xml' },
+    signal: signal ?? AbortSignal.timeout(15000),
+  })
   if (!response.ok) throw new Error('The PubMed abstract could not be loaded.')
   const xml = await response.text()
   const parsed = new DOMParser().parseFromString(xml, 'application/xml')
@@ -394,10 +399,10 @@ export async function searchBookshelf(
     retmode: 'json',
     retmax: '12',
   })
-  const searchResponse = await fetch(
-    `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?${searchParams.toString()}`,
-    { headers: { Accept: 'application/json' }, signal: requestSignal },
-  )
+  const searchResponse = await fetch(ncbiEndpoint('esearch.fcgi', searchParams), {
+    headers: { Accept: 'application/json' },
+    signal: requestSignal,
+  })
   if (!searchResponse.ok) {
     throw new Error(
       'NCBI Bookshelf search is temporarily unavailable. Please try again.',
@@ -412,10 +417,10 @@ export async function searchBookshelf(
     id: ids.join(','),
     retmode: 'json',
   })
-  const summaryResponse = await fetch(
-    `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?${summaryParams.toString()}`,
-    { headers: { Accept: 'application/json' }, signal: requestSignal },
-  )
+  const summaryResponse = await fetch(ncbiEndpoint('esummary.fcgi', summaryParams), {
+    headers: { Accept: 'application/json' },
+    signal: requestSignal,
+  })
   if (!summaryResponse.ok) {
     throw new Error(
       'NCBI Bookshelf found results, but their details could not be loaded.',

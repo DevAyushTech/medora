@@ -75,6 +75,7 @@ export function CurriculumPage() {
   const [subjectFormOpen, setSubjectFormOpen] = useState(false)
   const [subjectQuery, setSubjectQuery] = useState('')
   const [catalogueQuery, setCatalogueQuery] = useState('')
+  const [cataloguePage, setCataloguePage] = useState(1)
   const [topicForm, setTopicForm] = useState({
     title: '',
     status: 'not_started' as TopicStatus,
@@ -119,6 +120,15 @@ export function CurriculumPage() {
     `${subject.name} ${subject.officialName} ${subject.block} ${subject.group}`
       .toLocaleLowerCase()
       .includes(normalizedCatalogueQuery),
+  )
+  const cataloguePageSize = 12
+  const cataloguePageCount = Math.max(
+    1,
+    Math.ceil(visibleProgrammeSubjects.length / cataloguePageSize),
+  )
+  const paginatedProgrammeSubjects = visibleProgrammeSubjects.slice(
+    (cataloguePage - 1) * cataloguePageSize,
+    cataloguePage * cataloguePageSize,
   )
   const mappedSubjectNames = new Set(
     (data?.subjects ?? []).map((subject) =>
@@ -832,10 +842,13 @@ export function CurriculumPage() {
                 label="Search the full programme"
                 placeholder="Search English or Russian subject name, block or group"
                 value={catalogueQuery}
-                onChange={(event) => setCatalogueQuery(event.target.value)}
+                onChange={(event) => {
+                  setCatalogueQuery(event.target.value)
+                  setCataloguePage(1)
+                }}
               />
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {visibleProgrammeSubjects.map((subject) => {
+                {paginatedProgrammeSubjects.map((subject) => {
                   const hasMappedPath = mappedSubjectNames.has(
                     canonicalChuvsuSubjectName(subject.name).toLocaleLowerCase(),
                   )
@@ -893,6 +906,49 @@ export function CurriculumPage() {
                   )
                 })}
               </div>
+              {visibleProgrammeSubjects.length > cataloguePageSize ? (
+                <nav
+                  aria-label="Programme pages"
+                  className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4"
+                >
+                  <p className="text-sm text-ink-muted">
+                    Showing {(cataloguePage - 1) * cataloguePageSize + 1}–
+                    {Math.min(
+                      cataloguePage * cataloguePageSize,
+                      visibleProgrammeSubjects.length,
+                    )}{' '}
+                    of {visibleProgrammeSubjects.length} subjects
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      disabled={cataloguePage <= 1}
+                      onClick={() => setCataloguePage((page) => Math.max(1, page - 1))}
+                      type="button"
+                      variant="secondary"
+                    >
+                      Previous
+                    </Button>
+                    <span
+                      aria-live="polite"
+                      className="min-w-20 text-center text-sm font-medium text-clinical-navy"
+                    >
+                      Page {cataloguePage} / {cataloguePageCount}
+                    </span>
+                    <Button
+                      disabled={cataloguePage >= cataloguePageCount}
+                      onClick={() =>
+                        setCataloguePage((page) =>
+                          Math.min(cataloguePageCount, page + 1),
+                        )
+                      }
+                      type="button"
+                      variant="secondary"
+                    >
+                      Next
+                    </Button>
+                  </div>
+                </nav>
+              ) : null}
               {!visibleProgrammeSubjects.length ? (
                 <p className="rounded-xl bg-warm-ivory px-3 py-4 text-sm text-ink-muted">
                   No official subjects match that search.
