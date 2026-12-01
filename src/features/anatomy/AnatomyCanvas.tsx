@@ -215,17 +215,33 @@ export function AnatomyCanvas({
 
     const raycaster = new THREE.Raycaster()
     const pointer = new THREE.Vector2()
+    let pointerStart: { x: number; y: number } | null = null
+    const handlePointerDown = (event: PointerEvent) => {
+      pointerStart = { x: event.clientX, y: event.clientY }
+    }
     const handleClick = (event: MouseEvent) => {
+      if (pointerStart) {
+        const distance = Math.hypot(
+          event.clientX - pointerStart.x,
+          event.clientY - pointerStart.y,
+        )
+        pointerStart = null
+        if (distance > 7) return
+      }
       const rect = renderer.domElement.getBoundingClientRect()
       pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
       pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
       raycaster.setFromCamera(pointer, camera)
-      const hit = raycaster.intersectObjects(allMeshes, true)[0]?.object as
+      const visibleMeshes = allMeshes.filter(
+        (mesh) => mesh.visible && mesh.parent?.visible !== false,
+      )
+      const hit = raycaster.intersectObjects(visibleMeshes, false)[0]?.object as
         THREE.Mesh | undefined
       if (hit?.userData.structureId) {
         onSelectRef.current(String(hit.userData.structureId))
       }
     }
+    renderer.domElement.addEventListener('pointerdown', handlePointerDown)
     renderer.domElement.addEventListener('click', handleClick)
 
     const resizeObserver = new ResizeObserver(() => {
@@ -253,6 +269,7 @@ export function AnatomyCanvas({
     return () => {
       disposed = true
       renderer.setAnimationLoop(null)
+      renderer.domElement.removeEventListener('pointerdown', handlePointerDown)
       renderer.domElement.removeEventListener('click', handleClick)
       resizeObserver.disconnect()
       controls.dispose()
