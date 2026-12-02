@@ -97,6 +97,7 @@ export function FlashcardsPage() {
   const [form, setForm] = useState(blankForm)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [formError, setFormError] = useState('')
+  const [sectionTab, setSectionTab] = useState<'all' | 'library' | 'create'>('all')
   const [composer, setComposer] = useState<'manual' | 'ai' | null>(() =>
     searchParams.get('generate') === '1' ? 'ai' : null,
   )
@@ -605,6 +606,12 @@ export function FlashcardsPage() {
               <Shuffle className="size-4" /> Shuffle library
             </Button>
           </div>
+          <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Flashcard sections">
+            <Button role="tab" aria-selected={sectionTab === 'all'} variant={sectionTab === 'all' ? 'primary' : 'secondary'} onClick={() => setSectionTab('all')}>All</Button>
+            <Button role="tab" aria-selected={sectionTab === 'library'} variant={sectionTab === 'library' ? 'primary' : 'secondary'} onClick={() => setSectionTab('library')}>Card library</Button>
+            <Button role="tab" aria-selected={sectionTab === 'create'} variant={sectionTab === 'create' ? 'primary' : 'secondary'} onClick={() => setSectionTab('create')}>Create cards</Button>
+          </div>
+          <div hidden={sectionTab !== 'all' && sectionTab !== 'create'}>
           <Card className="mb-6 border-muted-teal/30 bg-soft-teal/20">
             <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
@@ -1050,6 +1057,8 @@ export function FlashcardsPage() {
               )}
             </CardContent>
           </Card>
+          </div>
+          <div hidden={sectionTab !== 'all' && sectionTab !== 'library'}>
           <Card>
             <CardHeader>
               <div className="flex flex-wrap items-end justify-between gap-4">
@@ -1213,6 +1222,7 @@ export function FlashcardsPage() {
               )}
             </CardContent>
           </Card>
+          </div>
           <ConfirmDialog
             confirmLabel="Delete card"
             description="This removes the card but not any content you wrote elsewhere. Its review history will cascade with the card."

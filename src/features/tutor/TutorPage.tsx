@@ -218,6 +218,7 @@ export function TutorPage() {
   const [context, setContext] = useState<TutorContext>(defaultContext)
   const [operation, setOperation] = useState<TutorOperation>('chat')
   const [message, setMessage] = useState('')
+  const [tutorTab, setTutorTab] = useState<'all' | 'conversation' | 'context'>('all')
   const [messages, setMessages] = useState<TutorMessage[]>([])
   const [error, setError] = useState('')
   const [lastRequest, setLastRequest] = useState<{
@@ -591,9 +592,15 @@ export function TutorPage() {
             </div>
           </div>
 
-          <div className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="mt-6 mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Tutor sections">
+            <Button role="tab" aria-selected={tutorTab === 'all'} variant={tutorTab === 'all' ? 'primary' : 'secondary'} onClick={() => setTutorTab('all')}>All</Button>
+            <Button role="tab" aria-selected={tutorTab === 'conversation'} variant={tutorTab === 'conversation' ? 'primary' : 'secondary'} onClick={() => setTutorTab('conversation')}>Tutor conversation</Button>
+            <Button role="tab" aria-selected={tutorTab === 'context'} variant={tutorTab === 'context' ? 'primary' : 'secondary'} onClick={() => setTutorTab('context')}>Study context & sources</Button>
+          </div>
+          <div className="mt-4 grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
             <section
               aria-label="Tutor conversation"
+              hidden={tutorTab !== 'all' && tutorTab !== 'conversation'}
               className="order-2 min-w-0 xl:order-1"
             >
               <Card className="overflow-hidden">
@@ -829,7 +836,7 @@ export function TutorPage() {
               )}
             </section>
 
-            <aside className="order-1 space-y-5 xl:order-2">
+            <aside hidden={tutorTab !== 'all' && tutorTab !== 'context'} className="order-1 space-y-5 xl:order-2">
               <Card>
                 <CardHeader>
                   <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-clinical-navy">

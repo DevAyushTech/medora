@@ -78,6 +78,7 @@ export function QuizzesPage() {
   const [subjectId, setSubjectId] = useState('')
   const [threshold, setThreshold] = useState('60')
   const [formError, setFormError] = useState('')
+  const [sectionTab, setSectionTab] = useState<'all' | 'library' | 'create'>('all')
   const [composer, setComposer] = useState<'manual' | 'ai' | null>(() =>
     searchParams.get('generate') === '1' ? 'ai' : null,
   )
@@ -499,6 +500,12 @@ export function QuizzesPage() {
             eyebrow="Year 1 · Quiz practice"
             title="Practice with intention."
           />
+          <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Quiz sections">
+            <Button role="tab" aria-selected={sectionTab === 'all'} variant={sectionTab === 'all' ? 'primary' : 'secondary'} onClick={() => setSectionTab('all')}>All</Button>
+            <Button role="tab" aria-selected={sectionTab === 'library'} variant={sectionTab === 'library' ? 'primary' : 'secondary'} onClick={() => setSectionTab('library')}>Quiz library</Button>
+            <Button role="tab" aria-selected={sectionTab === 'create'} variant={sectionTab === 'create' ? 'primary' : 'secondary'} onClick={() => setSectionTab('create')}>Create quizzes</Button>
+          </div>
+          <div hidden={sectionTab !== 'all' && sectionTab !== 'create'}>
           <Card className="mb-6 border-muted-teal/30 bg-soft-teal/20">
             <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
@@ -960,6 +967,8 @@ export function QuizzesPage() {
               </CardContent>
             </Card>
           )}
+          </div>
+          <div hidden={sectionTab !== 'all' && sectionTab !== 'library'}>
           {quizzes.length ? (
             <div className="grid gap-4 lg:grid-cols-2">
               {quizzes.map((quiz) => (
@@ -1046,6 +1055,7 @@ export function QuizzesPage() {
               title="No quizzes yet"
             />
           )}
+          </div>
           <ConfirmDialog
             confirmLabel="Delete quiz"
             description="Deleting a quiz also removes its questions and attempts through the database relationships."

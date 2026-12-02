@@ -110,6 +110,7 @@ export function AnatomyPage() {
   const [manifest, setManifest] = useState<AnatomyManifest | null>(null)
   const [muscleReferences, setMuscleReferences] = useState<MuscleReference[]>([])
   const [muscleSearch, setMuscleSearch] = useState('')
+  const [anatomyTab, setAnatomyTab] = useState<'atlas' | 'muscles'>('muscles')
   const [selectedMuscleId, setSelectedMuscleId] = useState<string | null>(null)
   const [referenceModel, setReferenceModel] = useState<'male' | 'female'>('male')
   const [visibleSystems, setVisibleSystems] = useState(defaultSystems)
@@ -296,6 +297,10 @@ export function AnatomyPage() {
       </div>
 
       {error ? <ErrorMessage>{error}</ErrorMessage> : null}
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Anatomy study sections">
+        <button type="button" role="tab" aria-selected={anatomyTab === 'atlas'} onClick={() => setAnatomyTab('atlas')} className={`min-h-10 rounded-xl border px-4 py-2 text-sm font-semibold ${anatomyTab === 'atlas' ? 'border-muted-teal bg-soft-teal text-clinical-navy' : 'border-border bg-white text-ink-muted'}`}>3D atlas</button>
+        <button type="button" role="tab" aria-selected={anatomyTab === 'muscles'} onClick={() => setAnatomyTab('muscles')} className={`min-h-10 rounded-xl border px-4 py-2 text-sm font-semibold ${anatomyTab === 'muscles' ? 'border-muted-teal bg-soft-teal text-clinical-navy' : 'border-border bg-white text-ink-muted'}`}>Muscle study index</button>
+      </div>
 
       {referenceModel === 'male' ? (
         <>
@@ -614,6 +619,7 @@ export function AnatomyPage() {
             </Card>
           )}
 
+          <div hidden={anatomyTab !== 'muscles'}>
           <Card>
             <CardContent className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -674,6 +680,7 @@ export function AnatomyPage() {
               </p>
             </CardContent>
           </Card>
+          </div>
         </>
       ) : (
         <Card>

@@ -75,6 +75,7 @@ export function CurriculumPage() {
   const [subjectFormOpen, setSubjectFormOpen] = useState(false)
   const [subjectQuery, setSubjectQuery] = useState('')
   const [catalogueQuery, setCatalogueQuery] = useState('')
+  const [curriculumTab, setCurriculumTab] = useState<'all' | 'personal' | 'programme'>('all')
   const [cataloguePage, setCataloguePage] = useState(1)
   const [topicForm, setTopicForm] = useState({
     title: '',
@@ -332,6 +333,12 @@ export function CurriculumPage() {
               </p>
             </div>
           </div>
+          <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Curriculum sections">
+            <Button role="tab" aria-selected={curriculumTab === 'all'} variant={curriculumTab === 'all' ? 'primary' : 'secondary'} onClick={() => setCurriculumTab('all')}>All</Button>
+            <Button role="tab" aria-selected={curriculumTab === 'personal'} variant={curriculumTab === 'personal' ? 'primary' : 'secondary'} onClick={() => setCurriculumTab('personal')}>My subjects & topics</Button>
+            <Button role="tab" aria-selected={curriculumTab === 'programme'} variant={curriculumTab === 'programme' ? 'primary' : 'secondary'} onClick={() => setCurriculumTab('programme')}>Full programme</Button>
+          </div>
+          <div hidden={curriculumTab !== 'all' && curriculumTab !== 'personal'}>
           <div className="grid gap-6 xl:grid-cols-[minmax(17rem,0.8fr)_minmax(0,1.6fr)]">
             <Card>
               <CardHeader className="flex items-start justify-between gap-3">
@@ -882,6 +889,8 @@ export function CurriculumPage() {
               )}
             </div>
           </div>
+          </div>
+          <div hidden={curriculumTab !== 'all' && curriculumTab !== 'programme'}>
           <Card className="mt-6">
             <CardHeader className="flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -1028,6 +1037,7 @@ export function CurriculumPage() {
               </p>
             </CardContent>
           </Card>
+          </div>
           <ConfirmDialog
             confirmLabel={confirm?.action === 'archive' ? 'Archive subject' : 'Delete'}
             description={
