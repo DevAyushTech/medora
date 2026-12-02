@@ -35,6 +35,7 @@ import {
   uploadWorkspaceFile,
 } from '../../lib/data/notesProjects'
 import { studyErrorMessage } from '../../lib/errors'
+import { exportWorkspaceZip } from '../../lib/data/workspaceBackup'
 import type {
   Project,
   ProjectDocument,
@@ -89,6 +90,8 @@ export function ProjectsPage() {
   const [documentBody, setDocumentBody] = useState('')
   const [loading, setLoading] = useState(true)
   const [pending, setPending] = useState(false)
+  const [search, setSearch] = useState('')
+  const [backupBusy, setBackupBusy] = useState(false)
   const [uploadProgress, setUploadProgress] = useState<number | null>(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -161,14 +164,41 @@ export function ProjectsPage() {
     [projectFolders],
   )
   const selectedFolder = projectFolders.find((folder) => folder.id === selectedFolderId)
-  const visibleDocuments = documents.filter(
-    (document) =>
-      document.project_id === selectedProjectId &&
-      document.folder_id === selectedFolderId,
+  const normalizedSearch = search.trim().toLocaleLowerCase()
+  const visibleDocuments = documents.filter((document) =>
+    normalizedSearch
+      ? `${document.title} ${document.body} ${projects.find((project) => project.id === document.project_id)?.title ?? ''} ${folders.find((folder) => folder.id === document.folder_id)?.name ?? ''}`
+          .toLocaleLowerCase()
+          .includes(normalizedSearch)
+      : document.project_id === selectedProjectId &&
+        document.folder_id === selectedFolderId,
   )
-  const visibleFiles = files.filter(
-    (file) => file.project_folder_id === selectedFolderId,
+  const visibleFiles = files.filter((file) =>
+    normalizedSearch
+      ? file.file_name.toLocaleLowerCase().includes(normalizedSearch)
+      : file.project_folder_id === selectedFolderId,
   )
+
+  async function backupProjects() {
+    setBackupBusy(true)
+    setError('')
+    try {
+      const failures = await exportWorkspaceZip(
+        'medora-projects-backup.zip',
+        { type: 'projects', projects, folders, documents },
+        files,
+      )
+      setNotice(
+        failures.length
+          ? `Backup ready, but ${failures.length} attachment(s) failed; see manifest.txt in the ZIP.`
+          : 'Projects backup created with all attachments.',
+      )
+    } catch (cause) {
+      setError(studyErrorMessage(cause, 'Projects backup could not be created.'))
+    } finally {
+      setBackupBusy(false)
+    }
+  }
 
   function chooseProject(projectId: string) {
     setSelectedProjectId(projectId)
@@ -449,6 +479,24 @@ export function ProjectsPage() {
           </span>
         </div>
       ) : null}
+      <div className="mb-4 flex flex-wrap items-end gap-3">
+        <div className="min-w-0 flex-1">
+          <Input
+            label="Search all projects and writing"
+            placeholder="Search across your Projects workspace"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </div>
+        <Button
+          disabled={loading || backupBusy}
+          onClick={() => void backupProjects()}
+          variant="secondary"
+        >
+          <FileDown className="size-4" />
+          {backupBusy ? 'Preparing backup…' : 'Backup Projects'}
+        </Button>
+      </div>
       <div className="grid gap-5 xl:grid-cols-[minmax(16rem,0.75fr)_minmax(0,1.4fr)]">
         <Card>
           <CardHeader className="flex items-center justify-between gap-3">
@@ -523,27 +571,56 @@ export function ProjectsPage() {
                 </div>
               </form>
             ) : null}
-            {projects.map((project) => (
-              <button
-                aria-pressed={project.id === selectedProjectId}
-                className={`w-full rounded-xl border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-muted-teal ${project.id === selectedProjectId ? 'border-muted-teal bg-soft-teal' : 'border-border hover:bg-warm-ivory'}`}
-                key={project.id}
-                onClick={() => chooseProject(project.id)}
-                type="button"
-              >
-                <span className="flex items-center gap-2 font-semibold text-clinical-navy">
-                  <FolderKanban className="size-4 text-muted-teal" />
-                  {project.title}
-                </span>
-                <span className="mt-2 block line-clamp-2 text-xs text-ink-muted">
-                  {project.description || 'No project brief yet.'}
-                </span>
-                <span className="mt-2 block text-[0.7rem] capitalize text-ink-muted">
-                  {project.status.replace('_', ' ')}
-                  {project.due_date ? ` · Due ${project.due_date}` : ''}
-                </span>
-              </button>
-            ))}
+            {projects
+              .filter(
+                (project) =>
+                  !normalizedSearch ||
+                  `${project.title} ${project.description} ${project.status}`
+                    .toLocaleLowerCase()
+                    .includes(normalizedSearch) ||
+                  documents.some(
+                    (document) =>
+                      document.project_id === project.id &&
+                      `${document.title} ${document.body}`
+                        .toLocaleLowerCase()
+                        .includes(normalizedSearch),
+                  ) ||
+                  folders.some(
+                    (folder) =>
+                      folder.project_id === project.id &&
+                      folder.name.toLocaleLowerCase().includes(normalizedSearch),
+                  ) ||
+                  files.some((file) => {
+                    const folder = folders.find(
+                      (item) => item.id === file.project_folder_id,
+                    )
+                    return (
+                      folder?.project_id === project.id &&
+                      file.file_name.toLocaleLowerCase().includes(normalizedSearch)
+                    )
+                  }),
+              )
+              .map((project) => (
+                <button
+                  aria-pressed={project.id === selectedProjectId}
+                  className={`w-full rounded-xl border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-muted-teal ${project.id === selectedProjectId ? 'border-muted-teal bg-soft-teal' : 'border-border hover:bg-warm-ivory'}`}
+                  key={project.id}
+                  onClick={() => chooseProject(project.id)}
+                  type="button"
+                >
+                  <span className="flex items-center gap-2 font-semibold text-clinical-navy">
+                    <FolderKanban className="size-4 text-muted-teal" />
+                    {project.title}
+                  </span>
+                  <span className="mt-2 block line-clamp-2 text-xs text-ink-muted">
+                    {project.description || 'No project brief yet.'}
+                  </span>
+                  <span className="mt-2 block text-[0.7rem] capitalize text-ink-muted">
+                    {project.status.replace('_', ' ')}
+                    {project.due_date ? ` · Due ${project.due_date}` : ''}
+                  </span>
+                </button>
+              ))}
             {!projects.length ? (
               <EmptyState
                 action={

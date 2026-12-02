@@ -38,6 +38,7 @@ import {
   uploadWorkspaceFile,
 } from '../../lib/data/notesProjects'
 import { studyErrorMessage } from '../../lib/errors'
+import { exportWorkspaceZip } from '../../lib/data/workspaceBackup'
 import {
   chuvsu2025PlanSource,
   chuvsu2025Subjects,
@@ -84,6 +85,7 @@ export function NotesPage() {
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [search, setSearch] = useState('')
+  const [backupBusy, setBackupBusy] = useState(false)
   const [newFolderName, setNewFolderName] = useState('')
   const [folderFormOpen, setFolderFormOpen] = useState(false)
   const [noteFormOpen, setNoteFormOpen] = useState(false)
@@ -179,13 +181,42 @@ export function NotesPage() {
     : null
   const folderRows = useMemo(() => flattenFolders(folders), [folders])
   const visibleNotes = notes.filter((note) => {
-    const matchesFolder = note.folder_id === selectedFolderId
+    const matchesFolder = !search.trim() || note.folder_id === selectedFolderId
+    const folderName =
+      folders.find((folder) => folder.id === note.folder_id)?.name ?? ''
     const matchesSearch =
       !search.trim() ||
-      `${note.title} ${note.body}`.toLowerCase().includes(search.trim().toLowerCase())
+      `${note.title} ${note.body} ${folderName}`
+        .toLowerCase()
+        .includes(search.trim().toLowerCase())
     return matchesFolder && matchesSearch
   })
-  const visibleFiles = files.filter((file) => file.note_folder_id === selectedFolderId)
+  const visibleFiles = files.filter((file) =>
+    search.trim()
+      ? file.file_name.toLowerCase().includes(search.trim().toLowerCase())
+      : file.note_folder_id === selectedFolderId,
+  )
+
+  async function backupNotes() {
+    setBackupBusy(true)
+    setError('')
+    try {
+      const failures = await exportWorkspaceZip(
+        'medora-notes-backup.zip',
+        { type: 'notes', folders, notes },
+        files,
+      )
+      setNotice(
+        failures.length
+          ? `Backup ready, but ${failures.length} attachment(s) failed; see manifest.txt in the ZIP.`
+          : 'Notes backup created with all attachments.',
+      )
+    } catch (cause) {
+      setError(studyErrorMessage(cause, 'Notes backup could not be created.'))
+    } finally {
+      setBackupBusy(false)
+    }
+  }
 
   function startNewNote() {
     setSelectedNoteId('')
@@ -380,6 +411,24 @@ export function NotesPage() {
           </span>
         </div>
       ) : null}
+      <div className="mb-4 flex flex-wrap items-end gap-3">
+        <div className="min-w-0 flex-1">
+          <Input
+            label="Search all notes and folders"
+            placeholder="Search your entire Notes workspace"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </div>
+        <Button
+          disabled={loading || backupBusy}
+          onClick={() => void backupNotes()}
+          variant="secondary"
+        >
+          <FileDown className="size-4" />
+          {backupBusy ? 'Preparing backup…' : 'Backup Notes'}
+        </Button>
+      </div>
       <div className="grid min-w-0 gap-4 sm:gap-5 xl:grid-cols-[minmax(15rem,0.7fr)_minmax(0,1.3fr)]">
         <Card>
           <CardHeader className="flex items-center justify-between gap-3">
@@ -502,7 +551,7 @@ export function NotesPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <Input
-                label="Search notes in this folder"
+                label="Search all notes"
                 placeholder="Search title or content"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
