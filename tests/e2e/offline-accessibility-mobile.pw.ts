@@ -3,22 +3,24 @@
 test('login is usable at a narrow mobile viewport with accessible form controls', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 320, height: 740 })
   await page.goto('/login')
 
-  await expect(
-    page.getByRole('heading', { name: 'Keep learning close.' }),
-  ).toBeVisible()
-  const email = page.getByRole('textbox', { name: 'Email address' })
-  const password = page.getByLabel('Password')
-  await expect(email).toBeVisible()
-  await expect(password).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+  for (const width of [320, 360, 390, 430, 768, 820, 1024]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect(
+      page.getByRole('heading', { name: 'Keep learning close.' }),
+    ).toBeVisible()
+    const email = page.getByRole('textbox', { name: 'Email address' })
+    const password = page.getByLabel('Password')
+    await expect(email).toBeVisible()
+    await expect(password).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
 
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth > window.innerWidth,
-  )
-  expect(overflow).toBe(false)
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    )
+    expect(overflow, `Unexpected horizontal overflow at ${width}px`).toBe(false)
+  }
 })
 
 test('service worker cache policy excludes private API and arbitrary user content', async () => {

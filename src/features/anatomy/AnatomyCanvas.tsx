@@ -355,7 +355,7 @@ export function AnatomyCanvas({
   }, [resetToken])
 
   return (
-    <div className="relative h-[420px] min-h-[360px] overflow-hidden rounded-2xl border border-border bg-[#f4f1eb] sm:h-[560px]">
+    <div className="relative h-[min(62svh,560px)] min-h-[320px] overflow-hidden rounded-2xl border border-border bg-[#f4f1eb] sm:h-[560px]">
       <div className="pointer-events-none absolute left-3 top-3 z-10 rounded-full border border-white/70 bg-white/85 px-3 py-1.5 text-xs text-ink-muted shadow-sm backdrop-blur">
         Interactive 3D · WebGL
       </div>

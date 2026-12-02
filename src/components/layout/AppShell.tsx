@@ -142,6 +142,15 @@ export function AppShell() {
   }, [location.pathname, location.search])
 
   useEffect(() => {
+    if (!mobileNavigationOpen) return
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileNavigationOpen(false)
+    }
+    window.addEventListener('keydown', handleEscape)
+    return () => window.removeEventListener('keydown', handleEscape)
+  }, [mobileNavigationOpen])
+
+  useEffect(() => {
     const handleInstallPrompt = (event: Event) => {
       event.preventDefault()
       setInstallPrompt(event as InstallPromptEvent)
