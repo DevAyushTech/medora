@@ -430,89 +430,117 @@ export function NotesPage() {
           {backupBusy ? 'Preparing backup…' : 'Backup Notes'}
         </Button>
       </div>
-      <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Notes workspace sections">
-        <Button role="tab" aria-selected={workspaceTab === 'all'} variant={workspaceTab === 'all' ? 'primary' : 'secondary'} onClick={() => setWorkspaceTab('all')}>All</Button>
-        <Button role="tab" aria-selected={workspaceTab === 'content'} variant={workspaceTab === 'content' ? 'primary' : 'secondary'} onClick={() => setWorkspaceTab('content')}>Notes & files</Button>
-        <Button role="tab" aria-selected={workspaceTab === 'folders'} variant={workspaceTab === 'folders' ? 'primary' : 'secondary'} onClick={() => setWorkspaceTab('folders')}>Folders</Button>
+      <div
+        className="mb-4 flex flex-wrap gap-2"
+        role="tablist"
+        aria-label="Notes workspace sections"
+      >
+        <Button
+          role="tab"
+          aria-selected={workspaceTab === 'all'}
+          variant={workspaceTab === 'all' ? 'primary' : 'secondary'}
+          onClick={() => setWorkspaceTab('all')}
+        >
+          All
+        </Button>
+        <Button
+          role="tab"
+          aria-selected={workspaceTab === 'content'}
+          variant={workspaceTab === 'content' ? 'primary' : 'secondary'}
+          onClick={() => setWorkspaceTab('content')}
+        >
+          Notes & files
+        </Button>
+        <Button
+          role="tab"
+          aria-selected={workspaceTab === 'folders'}
+          variant={workspaceTab === 'folders' ? 'primary' : 'secondary'}
+          onClick={() => setWorkspaceTab('folders')}
+        >
+          Folders
+        </Button>
       </div>
       <div className="grid min-w-0 gap-4 sm:gap-5">
         <div hidden={workspaceTab !== 'all' && workspaceTab !== 'folders'}>
-        <Card>
-          <CardHeader className="flex items-center justify-between gap-3">
-            <div>
-              <h2 className="font-semibold text-clinical-navy">Folders</h2>
-              <p className="mt-1 text-xs text-ink-muted">
-                Organised by subject and purpose
-              </p>
-            </div>
-            <Button
-              aria-label="Create a folder"
-              onClick={() => setFolderFormOpen((open) => !open)}
-
-              variant="secondary"
-            >
-              <FolderPlus className="size-4" />
-            </Button>
-          </CardHeader>
-          <CardContent className="max-h-[min(42vh,24rem)] space-y-2 overflow-y-auto overscroll-contain xl:max-h-[38rem]">
-            {folderFormOpen ? (
-              <form
-                className="space-y-2 rounded-xl bg-warm-ivory p-3"
-                onSubmit={addFolder}
-              >
-                <Input
-                  autoFocus
-                  label="Folder name"
-                  value={newFolderName}
-                  onChange={(event) => setNewFolderName(event.target.value)}
-                  required
-                />
-                <p className="text-xs text-ink-muted">
-                  New folder inside {selectedFolder?.name ?? 'the root'}.
+          <Card>
+            <CardHeader className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="font-semibold text-clinical-navy">Folders</h2>
+                <p className="mt-1 text-xs text-ink-muted">
+                  Organised by subject and purpose
                 </p>
-                <div className="flex gap-2">
-                  <Button disabled={pending} type="submit">
-                    Create
-                  </Button>
-                  <Button
-                    onClick={() => setFolderFormOpen(false)}
+              </div>
+              <Button
+                aria-label="Create a folder"
+                onClick={() => setFolderFormOpen((open) => !open)}
 
-                    type="button"
-                    variant="ghost"
-                  >
-                    Cancel
-                  </Button>
-                </div>
-              </form>
-            ) : null}
-            {folderRows.map(({ folder, depth }) => (
-              <button
-                aria-current={selectedFolderId === folder.id ? 'page' : undefined}
-                className={`flex min-h-10 w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-muted-teal ${selectedFolderId === folder.id ? 'bg-soft-teal font-semibold text-clinical-navy' : 'text-ink-muted hover:bg-warm-ivory'}`}
-                key={folder.id}
-                onClick={() => {
-                  setSelectedFolderId(folder.id)
-                  setSelectedNoteId('')
-                  setTitle('')
-                  setBody('')
-                  setNoteFormOpen(false)
-                }}
-                style={{ paddingLeft: `${12 + depth * 16}px` }}
-                type="button"
+                variant="secondary"
               >
-                <Folder aria-hidden="true" className="size-4 shrink-0" />
-                <span className="min-w-0 flex-1 truncate">{folder.name}</span>
-                <span className="text-xs">
-                  {notes.filter((note) => note.folder_id === folder.id).length +
-                    files.filter((file) => file.note_folder_id === folder.id).length}
-                </span>
-              </button>
-            ))}
-          </CardContent>
-        </Card>
+                <FolderPlus className="size-4" />
+              </Button>
+            </CardHeader>
+            <CardContent className="max-h-[min(42vh,24rem)] space-y-2 overflow-y-auto overscroll-contain xl:max-h-[38rem]">
+              {folderFormOpen ? (
+                <form
+                  className="space-y-2 rounded-xl bg-warm-ivory p-3"
+                  onSubmit={addFolder}
+                >
+                  <Input
+                    autoFocus
+                    label="Folder name"
+                    value={newFolderName}
+                    onChange={(event) => setNewFolderName(event.target.value)}
+                    required
+                  />
+                  <p className="text-xs text-ink-muted">
+                    New folder inside {selectedFolder?.name ?? 'the root'}.
+                  </p>
+                  <div className="flex gap-2">
+                    <Button disabled={pending} type="submit">
+                      Create
+                    </Button>
+                    <Button
+                      onClick={() => setFolderFormOpen(false)}
+
+                      type="button"
+                      variant="ghost"
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </form>
+              ) : null}
+              {folderRows.map(({ folder, depth }) => (
+                <button
+                  aria-current={selectedFolderId === folder.id ? 'page' : undefined}
+                  className={`flex min-h-10 w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-muted-teal ${selectedFolderId === folder.id ? 'bg-soft-teal font-semibold text-clinical-navy' : 'text-ink-muted hover:bg-warm-ivory'}`}
+                  key={folder.id}
+                  onClick={() => {
+                    setSelectedFolderId(folder.id)
+                    setSelectedNoteId('')
+                    setTitle('')
+                    setBody('')
+                    setNoteFormOpen(false)
+                  }}
+                  style={{ paddingLeft: `${12 + depth * 16}px` }}
+                  type="button"
+                >
+                  <Folder aria-hidden="true" className="size-4 shrink-0" />
+                  <span className="min-w-0 flex-1 truncate">{folder.name}</span>
+                  <span className="text-xs">
+                    {notes.filter((note) => note.folder_id === folder.id).length +
+                      files.filter((file) => file.note_folder_id === folder.id).length}
+                  </span>
+                </button>
+              ))}
+            </CardContent>
+          </Card>
         </div>
 
-        <div className="space-y-5" hidden={workspaceTab !== 'all' && workspaceTab !== 'content'}>
+        <div
+          className="space-y-5"
+          hidden={workspaceTab !== 'all' && workspaceTab !== 'content'}
+        >
           <Card>
             <CardHeader className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
