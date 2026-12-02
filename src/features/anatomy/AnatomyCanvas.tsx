@@ -83,6 +83,13 @@ export function AnatomyCanvas({
     renderer.outputColorSpace = THREE.SRGBColorSpace
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.toneMappingExposure = 1.15
+    renderer.domElement.setAttribute(
+      'aria-label',
+      'Interactive 3D anatomy model. Use arrow keys to rotate and plus or minus to zoom. Use structure search to select parts.',
+    )
+    renderer.domElement.setAttribute('tabindex', '0')
+    renderer.domElement.setAttribute('role', 'img')
+    renderer.domElement.style.touchAction = 'none'
     host.appendChild(renderer.domElement)
 
     const controls = new OrbitControls(camera, renderer.domElement)
@@ -149,13 +156,13 @@ export function AnatomyCanvas({
       if (bounds.isEmpty()) return
       const center = bounds.getCenter(new THREE.Vector3())
       const size = bounds.getSize(new THREE.Vector3())
-      if (!centered) {
-        modelGroup.position.sub(center)
-        centered = true
-      }
+      modelGroup.position.sub(center)
+      centered = true
       const height = Math.max(size.y, size.x, size.z, 1)
       controls.target.set(0, 0, 0)
       camera.position.set(0, height * 0.06, height * 2.45)
+      controls.minDistance = height * 0.15
+      controls.maxDistance = height * 8
       camera.near = Math.max(height / 1000, 0.001)
       camera.far = height * 30
       camera.updateProjectionMatrix()
@@ -243,6 +250,19 @@ export function AnatomyCanvas({
       }
     }
     renderer.domElement.addEventListener('pointerdown', handlePointerDown)
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const step = Math.PI / 18
+      if (event.key === 'ArrowLeft') controls.rotateLeft(step)
+      else if (event.key === 'ArrowRight') controls.rotateLeft(-step)
+      else if (event.key === 'ArrowUp') controls.rotateUp(step)
+      else if (event.key === 'ArrowDown') controls.rotateUp(-step)
+      else if (event.key === '+' || event.key === '=') controls.dollyOut(1.2)
+      else if (event.key === '-' || event.key === '_') controls.dollyIn(1.2)
+      else return
+      event.preventDefault()
+      controls.update()
+    }
+    renderer.domElement.addEventListener('keydown', handleKeyDown)
     renderer.domElement.addEventListener('click', handleClick)
 
     const resizeObserver = new ResizeObserver(() => {
@@ -279,6 +299,7 @@ export function AnatomyCanvas({
       document.removeEventListener('visibilitychange', syncRenderLoop)
       renderer.setAnimationLoop(null)
       renderer.domElement.removeEventListener('pointerdown', handlePointerDown)
+      renderer.domElement.removeEventListener('keydown', handleKeyDown)
       renderer.domElement.removeEventListener('click', handleClick)
       resizeObserver.disconnect()
       controls.dispose()
@@ -310,7 +331,7 @@ export function AnatomyCanvas({
         api.setVisibleSystems(visibleSystems)
         api.applySelection(selectedId, isolate)
         setStatus(
-          'Ready · drag to rotate, scroll to zoom, select a structure to study it.',
+          'Ready. Drag or use arrow keys to rotate; scroll, pinch, or plus/minus to zoom. Search to select a structure.',
         )
       })
       .catch(() => {
