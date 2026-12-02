@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Check,
   ClipboardCheck,
@@ -11,10 +11,36 @@ import { PageHeading } from '../../components/ui/PageHeading'
 import { Card, CardContent } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
 import { clinicalSkillStations } from '../../lib/data/clinicalSkills'
+import { useAuth } from '../auth/context'
 
 export function ClinicalSkillsPage() {
+  const { user } = useAuth()
+  const storageKey = `medora:clinical-checklist:v1:${user?.id ?? 'unavailable'}`
   const [activeId, setActiveId] = useState(clinicalSkillStations[0].id)
-  const [checked, setChecked] = useState<Record<string, boolean>>({})
+  const [checked, setChecked] = useState<Record<string, boolean>>(() => {
+    try {
+      const saved = window.localStorage.getItem(storageKey)
+      const parsed: unknown = saved ? JSON.parse(saved) : {}
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+      return Object.fromEntries(
+        Object.entries(parsed).filter(
+          ([key, value]) =>
+            typeof value === 'boolean' &&
+            clinicalSkillStations.some((station) => key.startsWith(`${station.id}:`)),
+        ),
+      )
+    } catch {
+      return {}
+    }
+  })
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(checked))
+    } catch {
+      // Browser storage may be unavailable or full; checklist remains usable in memory.
+    }
+  }, [checked, storageKey])
   const active =
     clinicalSkillStations.find((station) => station.id === activeId) ??
     clinicalSkillStations[0]
@@ -34,6 +60,29 @@ export function ClinicalSkillsPage() {
     )
   }
 
+  function exportProgress() {
+    const payload = {
+      format: 'medora-clinical-checklist-v1',
+      exportedAt: new Date().toISOString(),
+      stations: clinicalSkillStations.map((station) => ({
+        id: station.id,
+        title: station.title,
+        checkedSteps: station.steps.flatMap((step, index) =>
+          checked[`${station.id}:${index}`] ? [{ index, step }] : [],
+        ),
+      })),
+    }
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: 'application/json',
+    })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'medora-clinical-practice-progress.json'
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
   return (
     <div className="space-y-7">
       <PageHeading
@@ -41,6 +90,16 @@ export function ClinicalSkillsPage() {
         title="Clinical skills & OSCE."
         description="Work through a station one step at a time. Practise the sequence, safety checks and communication before supervised clinical teaching."
       />
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/10 bg-white p-3">
+        <p className="text-sm text-ink-muted">
+          Progress is saved in this browser for your signed-in account. It does not sync
+          between devices; export a backup before changing browsers.
+        </p>
+        <Button onClick={exportProgress} variant="secondary">
+          Export progress backup
+        </Button>
+      </div>
 
       <section className="grid gap-3 sm:grid-cols-3">
         <Card>
@@ -237,8 +296,8 @@ export function ClinicalSkillsPage() {
         These are general learning checklists, not ChuvSU-approved station instructions.
         Procedures must be taught and assessed by qualified clinical staff. Follow local
         infection-prevention, consent, chaperone and escalation policies. Never use this
-        page to guide unsupervised patient care. Checklist progress is temporary and is
-        not saved to your account.
+        page to guide unsupervised patient care. Checklist progress is stored locally in
+        this browser and can be exported; it is not uploaded or synced.
       </div>
     </div>
   )
