@@ -41,6 +41,18 @@ export function QuizTakePage() {
   const answerVersion = useRef(0)
   const saveChain = useRef(Promise.resolve())
   const questionHeadingRef = useRef<HTMLHeadingElement>(null)
+  const [timerDeadline, setTimerDeadline] = useState<number | null>(null)
+  const [remainingMs, setRemainingMs] = useState<number | null>(null)
+  const timedOut = useRef(false)
+  const submitRef = useRef<() => void>(() => {})
+  const isTimed = searchParams.get('timed') === '1'
+  const requestedMinutes = Number(searchParams.get('minutes') ?? 30)
+  const durationMinutes =
+    Number.isInteger(requestedMinutes) &&
+    requestedMinutes >= 1 &&
+    requestedMinutes <= 180
+      ? requestedMinutes
+      : 30
   const loadAttempt = useCallback(async () => {
     if (!quizId) return
     setStatus('loading')
@@ -51,6 +63,26 @@ export function QuizTakePage() {
         searchParams.get('attemptId') ?? undefined,
       )
       setQuizData(data)
+      timedOut.current = false
+      if (isTimed) {
+        const timerKey = `medora:quiz-deadline:v1:${data.attemptId}`
+        let deadline: number
+        try {
+          const savedDeadline = Number(window.localStorage.getItem(timerKey))
+          deadline =
+            Number.isFinite(savedDeadline) && savedDeadline > 0
+              ? savedDeadline
+              : Date.now() + durationMinutes * 60_000
+          window.localStorage.setItem(timerKey, String(deadline))
+        } catch {
+          deadline = Date.now() + durationMinutes * 60_000
+        }
+        setTimerDeadline(deadline)
+        setRemainingMs(Math.max(0, deadline - Date.now()))
+      } else {
+        setTimerDeadline(null)
+        setRemainingMs(null)
+      }
       setAnswers(data.answers)
       answerVersion.current = data.answerVersion
       const firstUnanswered = data.questions.findIndex(
@@ -62,7 +94,7 @@ export function QuizTakePage() {
       setError(safeRevisionError(cause, 'This quiz could not be loaded.'))
       setStatus('error')
     }
-  }, [quizId, searchParams])
+  }, [quizId, searchParams, isTimed, durationMinutes])
   useEffect(() => {
     queueMicrotask(() => void loadAttempt())
   }, [loadAttempt])
@@ -107,7 +139,7 @@ export function QuizTakePage() {
     }
     /* The chain serializes rapid touch/keyboard input without accepting stale versions. */
   }
-  async function submit() {
+  const submit = useCallback(async () => {
     if (!quizId || !quizData || pending) return
     setPending(true)
     setSubmitError('')
@@ -127,7 +159,33 @@ export function QuizTakePage() {
     } finally {
       setPending(false)
     }
-  }
+  }, [quizId, quizData, pending, answers, navigate])
+  useEffect(() => {
+    submitRef.current = () => {
+      if (!timedOut.current) timedOut.current = true
+      void submit()
+    }
+  }, [pending, quizData, answers, quizId, submit])
+  useEffect(() => {
+    if (!timerDeadline || !isTimed) return
+    const update = () => {
+      const remaining = Math.max(0, timerDeadline - Date.now())
+      setRemainingMs(remaining)
+      if (remaining === 0 && !timedOut.current) submitRef.current()
+    }
+    update()
+    const interval = window.setInterval(update, 1000)
+    return () => window.clearInterval(interval)
+  }, [timerDeadline, isTimed])
+  const timerLabel =
+    remainingMs === null
+      ? ''
+      : `${Math.floor(remainingMs / 60_000)
+          .toString()
+          .padStart(2, '0')}:${Math.floor((remainingMs % 60_000) / 1000)
+          .toString()
+          .padStart(2, '0')}`
+
   return (
     <DataState
       error={error || workspace.error}
@@ -166,6 +224,17 @@ export function QuizTakePage() {
               <StatusBadge tone="navy">
                 {`Question ${index + 1} of ${questions.length}`}
               </StatusBadge>
+              {isTimed && timerLabel && (
+                <StatusBadge
+                  tone={
+                    remainingMs !== null && remainingMs <= 60_000
+                      ? 'warning'
+                      : 'neutral'
+                  }
+                >
+                  {`Time left ${timerLabel}`}
+                </StatusBadge>
+              )}
               <StatusBadge
                 tone={answeredCount === questions.length ? 'success' : 'neutral'}
               >

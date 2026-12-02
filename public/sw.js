@@ -1,5 +1,5 @@
 /* MEDORA offline shell. Authenticated data and API responses are never cached. */
-const CACHE_NAME = 'medora-shell-v1'
+const CACHE_NAME = 'medora-shell-v2'
 const APP_SHELL = [
   '/',
   '/login',
@@ -31,13 +31,13 @@ self.addEventListener('fetch', (event) => {
 
   if (url.pathname.startsWith('/anatomy/')) {
     event.respondWith(
-      caches.match(request).then((cached) => cached || fetch(request).then((response) => {
+      fetch(request).then((response) => {
         if (response.ok && response.type === 'basic') {
           const copy = response.clone()
           void caches.open(CACHE_NAME).then((cache) => cache.put(request, copy))
         }
         return response
-      })),
+      }).catch(async () => (await caches.match(request)) || Response.error()),
     )
     return
   }

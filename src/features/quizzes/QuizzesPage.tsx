@@ -991,6 +991,12 @@ export function QuizzesPage() {
                       >
                         <Play className="size-4" /> Take quiz
                       </Link>
+                      <Link
+                        className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-clinical-navy/20 px-3 py-2 text-sm font-semibold text-clinical-navy"
+                        to={`/app/quizzes/${quiz.id}/take?timed=1&minutes=30`}
+                      >
+                        Timed ? 30 min
+                      </Link>
                       <Button
                         aria-label={`Duplicate ${quiz.title}`}
                         disabled={pending}

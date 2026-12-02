@@ -269,6 +269,43 @@ export function ClinicalSkillsPage() {
           </div>
 
           <Card>
+            <CardContent className="space-y-3 p-5">
+              <h3 className="font-semibold text-clinical-navy">Viva self-check</h3>
+              <p className="text-sm leading-relaxed text-ink-muted">
+                Answer aloud before opening each suggested discussion point. These are
+                revision prompts, not official examiner questions or a marking scheme.
+              </p>
+              {[
+                {
+                  question: `What is the main learning objective of ${active.title}?`,
+                  answer: active.objective,
+                },
+                {
+                  question:
+                    'Which safety checks must be considered before and during this station?',
+                  answer: active.safety.join(' '),
+                },
+                {
+                  question: 'What common omissions should you actively avoid?',
+                  answer: active.commonMisses.join(' '),
+                },
+              ].map((item, index) => (
+                <details
+                  key={item.question}
+                  className="rounded-xl border border-ink/10 p-3"
+                >
+                  <summary className="cursor-pointer text-sm font-medium text-clinical-navy">
+                    Viva prompt {index + 1}: {item.question}
+                  </summary>
+                  <p className="mt-3 text-sm leading-relaxed text-ink-muted">
+                    {item.answer}
+                  </p>
+                </details>
+              ))}
+            </CardContent>
+          </Card>
+
+          <Card>
             <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
               <div className="flex items-center gap-2">
                 <ClipboardCheck className="size-4 text-muted-teal" />
