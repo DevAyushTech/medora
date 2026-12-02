@@ -86,3 +86,28 @@
     animation-iteration-count: 1 !important;
   }
 }
+
+/* User-selected MEDORA personalization */
+:root[data-medora-theme='sage'],
+:root[data-medora-theme='sage'] body {
+  background-color: #eaf0e9;
+}
+
+:root[data-medora-theme='midnight'],
+:root[data-medora-theme='midnight'] body {
+  background-color: #202b3a;
+  color: #edf2f4;
+}
+
+:root[data-medora-density='compact'] .rounded-2xl {
+  --medora-card-shadow: 0 4px 16px -14px rgb(16 44 58 / 0.3);
+}
+
+:root[data-medora-reduce-motion='true'] *,
+:root[data-medora-reduce-motion='true'] *::before,
+:root[data-medora-reduce-motion='true'] *::after {
+  scroll-behavior: auto !important;
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+}
