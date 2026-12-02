@@ -125,12 +125,13 @@ describe('tutor page', () => {
         'Teach me biceps brachii from beginner level.',
       )
     })
-    expect(screen.getByLabelText('Optional supplied study material')).toHaveValue(sourceText)
-    expect(screen.getByText('Source attached as [S1]')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Biceps brachii muscle reference' })).toHaveAttribute(
-      'href',
-      'https://anatomyatlas3d.app/muscles/biceps-brachii/',
+    expect(screen.getByLabelText('Optional supplied study material')).toHaveValue(
+      sourceText,
     )
+    expect(screen.getByText('Source attached as [S1]')).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'Biceps brachii muscle reference' }),
+    ).toHaveAttribute('href', 'https://anatomyatlas3d.app/muscles/biceps-brachii/')
     expect(requestTutor).not.toHaveBeenCalled()
   })
 
@@ -138,14 +139,16 @@ describe('tutor page', () => {
     const excerpt = 'The cardiac cycle includes systole and diastole.'
     render(
       <MemoryRouter
-        initialEntries={[{
-          pathname: '/app/ai-tutor',
-          state: {
-            sourceTitle: 'Private ebook — Cardiac cycle',
-            sourceText: excerpt,
-            prompt: 'Explain the cardiac cycle simply.',
+        initialEntries={[
+          {
+            pathname: '/app/ai-tutor',
+            state: {
+              sourceTitle: 'Private ebook — Cardiac cycle',
+              sourceText: excerpt,
+              prompt: 'Explain the cardiac cycle simply.',
+            },
           },
-        }]}
+        ]}
       >
         <TutorPage />
         <LocationSearchProbe />
@@ -157,7 +160,9 @@ describe('tutor page', () => {
         'Explain the cardiac cycle simply.',
       )
     })
-    expect(screen.getByLabelText('Optional supplied study material')).toHaveValue(excerpt)
+    expect(screen.getByLabelText('Optional supplied study material')).toHaveValue(
+      excerpt,
+    )
     expect(screen.getByText('Source attached as [S1]')).toBeInTheDocument()
     expect(screen.getByText(/private library excerpt/i)).toBeInTheDocument()
     expect(screen.getByTestId('location-search')).toHaveTextContent('')

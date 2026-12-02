@@ -35,7 +35,9 @@ vi.mock('../../src/features/notes/components/EpubReader', () => ({
   EpubReader: ({ fileName, onClose }: { fileName: string; onClose: () => void }) => (
     <div aria-label={`EPUB reader: ${fileName}`} role="dialog">
       <h2>{fileName}</h2>
-      <button onClick={onClose} type="button">Close reader</button>
+      <button onClick={onClose} type="button">
+        Close reader
+      </button>
     </div>
   ),
 }))
@@ -376,7 +378,9 @@ describe('MEDORA Notes and Projects workspace', () => {
     await user.click(screen.getByRole('button', { name: 'Open' }))
 
     expect(
-      await screen.findByRole('dialog', { name: 'EPUB reader: Anatomy-Physiology.epub' }),
+      await screen.findByRole('dialog', {
+        name: 'EPUB reader: Anatomy-Physiology.epub',
+      }),
     ).toBeInTheDocument()
     expect(mocks.openWorkspaceFile).toHaveBeenCalledWith(
       expect.objectContaining({ file_name: 'Anatomy-Physiology.epub' }),

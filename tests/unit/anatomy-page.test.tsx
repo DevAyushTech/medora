@@ -103,7 +103,11 @@ describe('MEDORA 3D anatomy page', () => {
 
   it('loads the anatomy catalogue and lets a beginner search and select a structure', async () => {
     const user = userEvent.setup()
-    render(<MemoryRouter><AnatomyPage /></MemoryRouter>)
+    render(
+      <MemoryRouter>
+        <AnatomyPage />
+      </MemoryRouter>,
+    )
 
     expect(await screen.findByText('2 named 3D structures')).toBeInTheDocument()
     await user.type(screen.getByLabelText('Structure search'), 'femur')
@@ -117,7 +121,11 @@ describe('MEDORA 3D anatomy page', () => {
 
   it('shows source-linked origin, insertion, action and innervation for a selected muscle', async () => {
     const user = userEvent.setup()
-    render(<MemoryRouter><AnatomyPage /></MemoryRouter>)
+    render(
+      <MemoryRouter>
+        <AnatomyPage />
+      </MemoryRouter>,
+    )
 
     expect(await screen.findByText('2 named 3D structures')).toBeInTheDocument()
     await user.type(screen.getByLabelText('Structure search'), 'biceps brachii')
@@ -146,7 +154,11 @@ describe('MEDORA 3D anatomy page', () => {
 
   it('opens a muscle card directly from the in-app 136-card muscle index', async () => {
     const user = userEvent.setup()
-    render(<MemoryRouter><AnatomyPage /></MemoryRouter>)
+    render(
+      <MemoryRouter>
+        <AnatomyPage />
+      </MemoryRouter>,
+    )
 
     await screen.findByText('2 named 3D structures')
     await user.type(screen.getByLabelText('Search muscle cards'), 'biceps')
@@ -157,7 +169,11 @@ describe('MEDORA 3D anatomy page', () => {
   })
 
   it('selects a structure clicked in the 3D canvas', async () => {
-    render(<MemoryRouter><AnatomyPage /></MemoryRouter>)
+    render(
+      <MemoryRouter>
+        <AnatomyPage />
+      </MemoryRouter>,
+    )
     await screen.findByText('2 named 3D structures')
     fireEvent.click(screen.getByRole('button', { name: 'Select model structure' }))
 
@@ -168,7 +184,11 @@ describe('MEDORA 3D anatomy page', () => {
 
   it('opens the adult female reference atlas inside MEDORA', async () => {
     const user = userEvent.setup()
-    render(<MemoryRouter><AnatomyPage /></MemoryRouter>)
+    render(
+      <MemoryRouter>
+        <AnatomyPage />
+      </MemoryRouter>,
+    )
     await screen.findByText('2 named 3D structures')
     await user.click(screen.getByRole('button', { name: /adult female/i }))
     expect(screen.getByTitle(/human atlas adult female/i)).toHaveAttribute(

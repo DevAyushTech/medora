@@ -33,15 +33,15 @@ This is an extension of the existing MEDORA repository, not a replacement applic
 
 The following is a **supplementary study sequence**, not an official ChuvSU year/semester assignment:
 
-| Year | Focus | Subject outlines | Topic outlines |
-|---|---|---:|---:|
-| 1 | Medical foundations | 8 | 7 |
-| 2 | Integrated preclinical science | 10 | 7 |
-| 3 | Transition to clinical medicine | 8 | 6 |
-| 4 | Core clinical disciplines | 10 | 7 |
-| 5 | Advanced clinical medicine | 10 | 7 |
-| 6 | Clinical integration and graduation | 8 | 6 |
-| **Total** | | **54** | **40** |
+| Year      | Focus                               | Subject outlines | Topic outlines |
+| --------- | ----------------------------------- | ---------------: | -------------: |
+| 1         | Medical foundations                 |                8 |              7 |
+| 2         | Integrated preclinical science      |               10 |              7 |
+| 3         | Transition to clinical medicine     |                8 |              6 |
+| 4         | Core clinical disciplines           |               10 |              7 |
+| 5         | Advanced clinical medicine          |               10 |              7 |
+| 6         | Clinical integration and graduation |                8 |              6 |
+| **Total** |                                     |           **54** |         **40** |
 
 The 90-subject official catalogue is separate from this supplementary pathway. Direct RPD links are available for 79 catalogue entries. The official programme page and linked documents must still be checked against the student's current cohort and semester schedule. The pathway is not a claim that every year has a complete, faculty-verified set of notes, lectures, practical manuals and examinations.
 
@@ -71,17 +71,17 @@ Executed `scripts/__qa-pwa-smoke.mjs` against the production preview:
 
 ## Automated verification
 
-| Check | Result |
-|---|---|
-| `npm run typecheck` | PASS |
-| `npm run lint` | PASS |
-| `npm test -- --reporter=dot` | PASS — 28 files, 133 tests |
-| `npm run curriculum:check` | PASS — 90 official subjects, 79 RPD links |
-| `npm run test:db` | PASS — 4 security/database tests |
-| `npm run build` | PASS |
-| `git diff --check` | PASS after trailing-whitespace correction |
-| Desktop/mobile WebGL2 smoke test | PASS — 0 browser errors, 0 failed requests |
-| PWA offline smoke test | PASS for cached shell and public anatomy catalogue |
+| Check                            | Result                                             |
+| -------------------------------- | -------------------------------------------------- |
+| `npm run typecheck`              | PASS                                               |
+| `npm run lint`                   | PASS                                               |
+| `npm test -- --reporter=dot`     | PASS — 28 files, 133 tests                         |
+| `npm run curriculum:check`       | PASS — 90 official subjects, 79 RPD links          |
+| `npm run test:db`                | PASS — 4 security/database tests                   |
+| `npm run build`                  | PASS                                               |
+| `git diff --check`               | PASS after trailing-whitespace correction          |
+| Desktop/mobile WebGL2 smoke test | PASS — 0 browser errors, 0 failed requests         |
+| PWA offline smoke test           | PASS for cached shell and public anatomy catalogue |
 
 The production build emits chunk-size warnings for the Notes, main application and Anatomy chunks. The reported gzip sizes are approximately 191 KB, 192 KB and 168 KB respectively; the anatomy and notes routes are lazy-loaded. These are warnings, not build failures.
 

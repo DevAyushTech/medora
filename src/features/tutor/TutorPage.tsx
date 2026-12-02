@@ -278,21 +278,21 @@ export function TutorPage() {
     const requestedSourceText = (
       typeof routeState.sourceText === 'string'
         ? routeState.sourceText
-        : searchParams.get('sourceText') ?? ''
+        : (searchParams.get('sourceText') ?? '')
     ).slice(0, 8000)
     const requestedSourceTitle = (
       typeof routeState.sourceTitle === 'string'
         ? routeState.sourceTitle
-        : searchParams.get('sourceTitle') ?? ''
+        : (searchParams.get('sourceTitle') ?? '')
     ).slice(0, 160)
     const requestedSourceUrl =
       typeof routeState.sourceUrl === 'string'
         ? routeState.sourceUrl
-        : searchParams.get('sourceUrl') ?? ''
+        : (searchParams.get('sourceUrl') ?? '')
     const requestedPrompt = (
       typeof routeState.prompt === 'string'
         ? routeState.prompt
-        : searchParams.get('prompt') ?? ''
+        : (searchParams.get('prompt') ?? '')
     ).slice(0, 1200)
     let safeSourceUrl: string | null = null
     try {

@@ -3,7 +3,12 @@ import { chromium } from '@playwright/test'
 const browser = await chromium.launch({
   channel: 'msedge',
   headless: true,
-  args: ['--enable-webgl', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+  args: [
+    '--enable-webgl',
+    '--use-angle=swiftshader',
+    '--enable-unsafe-swiftshader',
+    '--ignore-gpu-blocklist',
+  ],
 })
 const errors = []
 const failures = []
@@ -17,10 +22,13 @@ async function runViewport(name, viewport) {
   })
   page.on('requestfailed', (request) => {
     const reason = request.failure()?.errorText
-    if (reason !== 'net::ERR_ABORTED') failures.push(`${name}: ${request.url()} — ${reason}`)
+    if (reason !== 'net::ERR_ABORTED')
+      failures.push(`${name}: ${request.url()} — ${reason}`)
   })
 
-  await page.goto('http://127.0.0.1:4174/scripts/anatomy-smoke.html', { waitUntil: 'domcontentloaded' })
+  await page.goto('http://127.0.0.1:4174/scripts/anatomy-smoke.html', {
+    waitUntil: 'domcontentloaded',
+  })
   await page.getByText(/2,827 named 3D structures/i).waitFor({ timeout: 60000 })
   await page.getByText(/Ready · drag to rotate/i).waitFor({ timeout: 60000 })
   const canvas = page.locator('canvas').first()
@@ -38,21 +46,28 @@ async function runViewport(name, viewport) {
     }
   })
   if (!canvasInfo.webgl2 || canvasInfo.width < 1 || canvasInfo.height < 1) {
-    throw new Error(`${name}: WebGL canvas is not rendering: ${JSON.stringify(canvasInfo)}`)
+    throw new Error(
+      `${name}: WebGL canvas is not rendering: ${JSON.stringify(canvasInfo)}`,
+    )
   }
 
   const box = await canvas.boundingBox()
   if (box) {
     await page.mouse.move(box.x + box.width * 0.45, box.y + box.height * 0.5)
     await page.mouse.down()
-    await page.mouse.move(box.x + box.width * 0.58, box.y + box.height * 0.5, { steps: 8 })
+    await page.mouse.move(box.x + box.width * 0.58, box.y + box.height * 0.5, {
+      steps: 8,
+    })
     await page.mouse.up()
     await page.mouse.wheel(0, -180)
   }
 
   const structureSearch = page.getByRole('textbox', { name: 'Structure search' })
   await structureSearch.fill('biceps brachii')
-  await page.getByRole('button', { name: /biceps brachii/i }).first().click()
+  await page
+    .getByRole('button', { name: /biceps brachii/i })
+    .first()
+    .click()
   await page.getByRole('heading', { name: 'Origin · insertion · action' }).waitFor()
   await page.getByText(/radial tuberosity of the radius/i).waitFor()
   await page.getByRole('button', { name: 'Isolate selected' }).click()

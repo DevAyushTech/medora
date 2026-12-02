@@ -729,7 +729,11 @@ export function AnatomyPage() {
             THALIA · 10-month infant computational anatomy model
           </h2>
           <p className="text-sm leading-relaxed text-ink-muted">
-            IT’IS Foundation documents a high-resolution infant computational model with 442 anatomical structures, developed with Harvard Medical School, Massachusetts General Hospital and Boston Children’s Hospital. It is a research computational model, not a ready-to-embed paediatric GLB atlas; access is subject to the model licence agreement and request process.
+            IT’IS Foundation documents a high-resolution infant computational model with
+            442 anatomical structures, developed with Harvard Medical School,
+            Massachusetts General Hospital and Boston Children’s Hospital. It is a
+            research computational model, not a ready-to-embed paediatric GLB atlas;
+            access is subject to the model licence agreement and request process.
           </p>
           <a
             className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-muted-teal underline-offset-4 hover:underline"

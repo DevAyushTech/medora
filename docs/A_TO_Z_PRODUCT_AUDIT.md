@@ -9,27 +9,27 @@
 
 ## 1. Current verified product inventory
 
-| Area                                  | Current implementation                                                                                                                 | Audit result                                                          |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Authentication                        | Supabase Auth, private routes, password recovery                                                                                       | Implemented                                                           |
-| Dashboard                             | Medical HQ and study progress                                                                                                          | Implemented                                                           |
-| University curriculum                 | 90 ChuvSU programme entries and official RPD links where published                                                                     | Catalogue implemented; not a complete six-year teaching library       |
-| Year 1 foundation                     | 10 subjects and 131 topic nodes                                                                                                        | Starter map implemented                                               |
-| Study material seeding                | Official programme reference notes and first-year starter guides                                                                       | Implemented; not complete authored lecture notes                      |
-| Notes and folders                     | Nested folders, writing/editing, private uploads                                                                                       | Implemented                                                           |
-| Project workspace                     | Projects, project-specific folder trees, project documents and attachments                                                             | Implemented                                                           |
-| Study plan                            | Preloaded weekday study sequence and task management                                                                                   | Implemented                                                           |
-| Revision                              | Flashcards and spaced review                                                                                                           | Implemented                                                           |
-| Assessment                            | Quizzes, explanations, attempts and results                                                                                            | Implemented                                                           |
-| AI Tutor                              | English-first explanations, structured practice generation, Groq/OpenRouter fallback, quota accounting and educational safety boundary | Implemented                                                           |
-| Unified search                        | My MEDORA private workspace search, PubMed research, NCBI Bookshelf book/chapter search, plus in-browser full-text search within opened private PDFs | Implemented locally; validate against hosted account                  |
-| Medical library                       | Curated ChuvSU, OpenStax, NCBI Bookshelf, PubMed, WHO, Histology Guide and NUS Pathweb resources; publisher content embedded where allowed | Implemented as curated/embedded sources; not a complete local ebook archive |
-| 3D anatomy                            | Native adult male atlas: 2,827 structures across 7 layers; embedded adult female Human Atlas reference; muscle OIA search handoff to Bookshelf | Male native viewer and female embedded atlas implemented; paediatric 3D model blocked |
-| Histology / pathology / physiology / microbiology visual library | Embedded Histology Guide and NUS Pathweb; OpenStax A&P and Microbiology visual chapters | Implemented using external teaching sources; network/institution access may vary |
-| Clinical skills / OSCE                | Nine structured practice stations with checklists, safety reminders and references                                                     | Implemented as non-official practice drafts; educator review required |
-| Medical calculators / reference tools | BMI (adult), Mosteller BSA, MAP, pulse pressure and albumin-corrected anion gap with units/formulas/validation                           | Implemented for education; not a clinical decision tool               |
-| Offline-first / installable PWA       | Installable manifest, service worker, app-shell caching and on-demand caching of public anatomy assets; private API/data never cached  | Partial offline support; authenticated study data requires network    |
-| Six-year authored content             | Six navigable supplementary year pathways with modules and official ChuvSU source links; official subject catalogue remains separate | Roadmap implemented; complete year/semester-aligned lecture library not verified |
+| Area                                                             | Current implementation                                                                                                                               | Audit result                                                                          |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Authentication                                                   | Supabase Auth, private routes, password recovery                                                                                                     | Implemented                                                                           |
+| Dashboard                                                        | Medical HQ and study progress                                                                                                                        | Implemented                                                                           |
+| University curriculum                                            | 90 ChuvSU programme entries and official RPD links where published                                                                                   | Catalogue implemented; not a complete six-year teaching library                       |
+| Year 1 foundation                                                | 10 subjects and 131 topic nodes                                                                                                                      | Starter map implemented                                                               |
+| Study material seeding                                           | Official programme reference notes and first-year starter guides                                                                                     | Implemented; not complete authored lecture notes                                      |
+| Notes and folders                                                | Nested folders, writing/editing, private uploads                                                                                                     | Implemented                                                                           |
+| Project workspace                                                | Projects, project-specific folder trees, project documents and attachments                                                                           | Implemented                                                                           |
+| Study plan                                                       | Preloaded weekday study sequence and task management                                                                                                 | Implemented                                                                           |
+| Revision                                                         | Flashcards and spaced review                                                                                                                         | Implemented                                                                           |
+| Assessment                                                       | Quizzes, explanations, attempts and results                                                                                                          | Implemented                                                                           |
+| AI Tutor                                                         | English-first explanations, structured practice generation, Groq/OpenRouter fallback, quota accounting and educational safety boundary               | Implemented                                                                           |
+| Unified search                                                   | My MEDORA private workspace search, PubMed research, NCBI Bookshelf book/chapter search, plus in-browser full-text search within opened private PDFs | Implemented locally; validate against hosted account                                  |
+| Medical library                                                  | Curated ChuvSU, OpenStax, NCBI Bookshelf, PubMed, WHO, Histology Guide and NUS Pathweb resources; publisher content embedded where allowed           | Implemented as curated/embedded sources; not a complete local ebook archive           |
+| 3D anatomy                                                       | Native adult male atlas: 2,827 structures across 7 layers; embedded adult female Human Atlas reference; muscle OIA search handoff to Bookshelf       | Male native viewer and female embedded atlas implemented; paediatric 3D model blocked |
+| Histology / pathology / physiology / microbiology visual library | Embedded Histology Guide and NUS Pathweb; OpenStax A&P and Microbiology visual chapters                                                              | Implemented using external teaching sources; network/institution access may vary      |
+| Clinical skills / OSCE                                           | Nine structured practice stations with checklists, safety reminders and references                                                                   | Implemented as non-official practice drafts; educator review required                 |
+| Medical calculators / reference tools                            | BMI (adult), Mosteller BSA, MAP, pulse pressure and albumin-corrected anion gap with units/formulas/validation                                       | Implemented for education; not a clinical decision tool                               |
+| Offline-first / installable PWA                                  | Installable manifest, service worker, app-shell caching and on-demand caching of public anatomy assets; private API/data never cached                | Partial offline support; authenticated study data requires network                    |
+| Six-year authored content                                        | Six navigable supplementary year pathways with modules and official ChuvSU source links; official subject catalogue remains separate                 | Roadmap implemented; complete year/semester-aligned lecture library not verified      |
 
 ### Important content distinction
 
@@ -111,30 +111,30 @@ Do not use a non-commercial-only dataset in a project intended for commercial us
 
 ## 6. Full learning ecosystem target
 
-| Module                     | Required capabilities                                                                                               |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Medical HQ                 | Today's tasks, progress, next revision, upcoming exams, recent learning and quick actions                           |
-| Curriculum                 | Year/semester/subject/topic navigation; official vs supplemental content labels                                     |
+| Module                     | Required capabilities                                                                                                  |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Medical HQ                 | Today's tasks, progress, next revision, upcoming exams, recent learning and quick actions                              |
+| Curriculum                 | Year/semester/subject/topic navigation; official vs supplemental content labels                                        |
 | Medical library            | Open textbooks, official RPDs, reference books, embedded visual resources, bookmarks, private PDF reader and citations |
-| Notes                      | Nested folders, rich editor, autosave, tags, links to topics, highlights, attachments and export                    |
-| Projects                   | Separate project workspaces, templates, literature review, references, drafts, attachments and final submission     |
-| Study plan                 | Exam-aware planner, realistic daily workload, spaced revision, rescheduling and completion tracking                 |
-| 3D Anatomy                 | Full-body interactive atlas, systems/layers, structure search, labels and self-testing                              |
-| Histology                  | Embedded virtual slide viewer, tissue/organ atlas, labelled and unlabelled practice                                 |
-| Physiology                 | Embedded OpenStax diagrams and chapter resources; original interactive graphs/simulations remain future work       |
-| Biochemistry               | Pathways, reaction maps, enzyme and metabolism revision                                                             |
-| Medical Biology / Genetics | Cell biology, molecular genetics, inheritance, embryology and parasitology                                          |
-| Microbiology / Immunology  | Embedded OpenStax microbiology visual chapters; curated organism profiles and lab simulations remain future work    |
-| Pathology                  | General/systemic pathology concepts, gross/histology images and case-based learning                                 |
-| Pharmacology               | Educational drug-class reference, mechanisms, adverse-effect concepts and source dates; no personalised prescribing |
-| Clinical skills            | History-taking frameworks, examination sequences, nine OSCE practice stations, consent and safety                  |
-| Diagnostics                | ECG, imaging, laboratory-method learning and interpretation exercises with context                                  |
-| Medical terminology        | English/Latin/Russian glossary, pronunciation and word-building                                                     |
-| Practice centre            | MCQs, flashcards, viva, short-answer, OSPE/OSCE and weak-topic revision                                             |
-| AI Tutor                   | Beginner explanation, teach-back, Socratic prompts, summaries, source-grounded answers and language support         |
-| Personalisation            | Year, university, language, available hours, exam dates, strengths and weak areas                                   |
-| Offline                    | Installable app shell and cached public anatomy assets; private notes, PDFs and account data are not cached yet     |
-| Settings / privacy         | Data export, account deletion process, privacy controls, accessibility and notification settings                    |
+| Notes                      | Nested folders, rich editor, autosave, tags, links to topics, highlights, attachments and export                       |
+| Projects                   | Separate project workspaces, templates, literature review, references, drafts, attachments and final submission        |
+| Study plan                 | Exam-aware planner, realistic daily workload, spaced revision, rescheduling and completion tracking                    |
+| 3D Anatomy                 | Full-body interactive atlas, systems/layers, structure search, labels and self-testing                                 |
+| Histology                  | Embedded virtual slide viewer, tissue/organ atlas, labelled and unlabelled practice                                    |
+| Physiology                 | Embedded OpenStax diagrams and chapter resources; original interactive graphs/simulations remain future work           |
+| Biochemistry               | Pathways, reaction maps, enzyme and metabolism revision                                                                |
+| Medical Biology / Genetics | Cell biology, molecular genetics, inheritance, embryology and parasitology                                             |
+| Microbiology / Immunology  | Embedded OpenStax microbiology visual chapters; curated organism profiles and lab simulations remain future work       |
+| Pathology                  | General/systemic pathology concepts, gross/histology images and case-based learning                                    |
+| Pharmacology               | Educational drug-class reference, mechanisms, adverse-effect concepts and source dates; no personalised prescribing    |
+| Clinical skills            | History-taking frameworks, examination sequences, nine OSCE practice stations, consent and safety                      |
+| Diagnostics                | ECG, imaging, laboratory-method learning and interpretation exercises with context                                     |
+| Medical terminology        | English/Latin/Russian glossary, pronunciation and word-building                                                        |
+| Practice centre            | MCQs, flashcards, viva, short-answer, OSPE/OSCE and weak-topic revision                                                |
+| AI Tutor                   | Beginner explanation, teach-back, Socratic prompts, summaries, source-grounded answers and language support            |
+| Personalisation            | Year, university, language, available hours, exam dates, strengths and weak areas                                      |
+| Offline                    | Installable app shell and cached public anatomy assets; private notes, PDFs and account data are not cached yet        |
+| Settings / privacy         | Data export, account deletion process, privacy controls, accessibility and notification settings                       |
 
 ## 7. Delivery sequence
 

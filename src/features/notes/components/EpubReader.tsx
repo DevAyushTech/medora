@@ -1,4 +1,12 @@
-import { ArrowLeft, ArrowRight, BookOpen, LoaderCircle, Search, Sparkles, X } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  LoaderCircle,
+  Search,
+  Sparkles,
+  X,
+} from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
@@ -179,7 +187,8 @@ export function EpubReader({ fileName, url, onClose }: EpubReaderProps) {
             <p className="text-[0.7rem] leading-relaxed text-ink-muted">
               Search runs locally inside the ebook. Its text is not sent to an external
               search service. The Tutor receives only the current chapter excerpt (up to
-              8,000 characters) if you choose Study with AI Tutor and then send a question.
+              8,000 characters) if you choose Study with AI Tutor and then send a
+              question.
             </p>
           </form>
 
