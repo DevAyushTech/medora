@@ -315,6 +315,16 @@ export function CurriculumPage() {
           >
             View the official ChuvSU 2025 study plan
           </a>
+          <div className="mb-5 grid gap-3 rounded-xl border border-ink/10 bg-white p-4 text-sm sm:grid-cols-2">
+            <div>
+              <p className="font-semibold text-clinical-navy">Official source</p>
+              <p className="mt-1 text-ink-muted">The linked ChuvSU study plan is the source for the published programme entries. Verify your cohort’s current semester order with the university.</p>
+            </div>
+            <div>
+              <p className="font-semibold text-clinical-navy">MEDORA study guidance</p>
+              <p className="mt-1 text-ink-muted">Your personal subjects, topic lists, revision prompts and learning links are study aids—not official syllabus or accreditation claims.</p>
+            </div>
+          </div>
           <div className="grid gap-6 xl:grid-cols-[minmax(17rem,0.8fr)_minmax(0,1.6fr)]">
             <Card>
               <CardHeader className="flex items-start justify-between gap-3">
@@ -657,8 +667,19 @@ export function CurriculumPage() {
                                 </div>
                                 <div className="flex min-w-0 flex-wrap items-center gap-2 border-t border-ink/10 pt-3 sm:col-span-3">
                                   <span className="text-xs font-semibold text-ink-muted">
-                                    Keep learning
+                                    Learning flow
                                   </span>
+                                  <Link
+                                    className="inline-flex min-h-11 items-center rounded-xl border border-ink/10 px-3 py-2 text-sm font-semibold text-clinical-navy hover:bg-warm-ivory"
+                                    to={topicContextHref(
+                                      '/app/notes',
+                                      selectedSubject.id,
+                                      topic.id,
+                                      topic.title,
+                                    )}
+                                  >
+                                    Notes & resources
+                                  </Link>
                                   <Link
                                     className="inline-flex min-h-11 items-center rounded-xl border border-ink/10 px-3 py-2 text-sm font-semibold text-clinical-navy hover:bg-warm-ivory"
                                     to={topicContextHref(
@@ -688,6 +709,12 @@ export function CurriculumPage() {
                                     )}
                                   >
                                     Practice quiz
+                                  </Link>
+                                  <Link
+                                    className="inline-flex min-h-11 items-center rounded-xl border border-ink/10 px-3 py-2 text-sm font-semibold text-clinical-navy hover:bg-warm-ivory"
+                                    to="/app/clinical-skills"
+                                  >
+                                    Clinical correlation
                                   </Link>
                                   <Link
                                     className="inline-flex min-h-11 items-center rounded-xl border border-ink/10 px-3 py-2 text-sm font-semibold text-clinical-navy hover:bg-warm-ivory"
