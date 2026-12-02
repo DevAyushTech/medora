@@ -318,11 +318,18 @@ export function CurriculumPage() {
           <div className="mb-5 grid gap-3 rounded-xl border border-ink/10 bg-white p-4 text-sm sm:grid-cols-2">
             <div>
               <p className="font-semibold text-clinical-navy">Official source</p>
-              <p className="mt-1 text-ink-muted">The linked ChuvSU study plan is the source for the published programme entries. Verify your cohort’s current semester order with the university.</p>
+              <p className="mt-1 text-ink-muted">
+                The linked ChuvSU study plan is the source for the published programme
+                entries. Verify your cohort’s current semester order with the
+                university.
+              </p>
             </div>
             <div>
               <p className="font-semibold text-clinical-navy">MEDORA study guidance</p>
-              <p className="mt-1 text-ink-muted">Your personal subjects, topic lists, revision prompts and learning links are study aids—not official syllabus or accreditation claims.</p>
+              <p className="mt-1 text-ink-muted">
+                Your personal subjects, topic lists, revision prompts and learning links
+                are study aids—not official syllabus or accreditation claims.
+              </p>
             </div>
           </div>
           <div className="grid gap-6 xl:grid-cols-[minmax(17rem,0.8fr)_minmax(0,1.6fr)]">

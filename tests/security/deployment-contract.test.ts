@@ -12,7 +12,9 @@ describe('Cloudflare Pages deployment contract', () => {
     expect(headers).toContain('Referrer-Policy: no-referrer')
     expect(headers).toContain('Strict-Transport-Security: max-age=31536000')
     expect(headers).toContain("frame-ancestors 'none'")
-    expect(headers).toContain("frame-src 'self' https://atlas.taim.best https://histologyguide.com https://medicine.nus.edu.sg https://openstax.org")
+    expect(headers).toContain(
+      "frame-src 'self' https://atlas.taim.best https://histologyguide.com https://medicine.nus.edu.sg https://openstax.org",
+    )
     expect(headers).toContain("object-src 'none'")
     expect(headers).toContain("script-src 'self' 'wasm-unsafe-eval'")
     expect(headers).toContain('wss://*.supabase.co')

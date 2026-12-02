@@ -31,7 +31,11 @@ describe('MEDORA anatomy asset bundle', () => {
     expect(manifest.structures).toHaveLength(manifest.count)
     expect(manifest.structures.some((item) => item.name === 'Femur')).toBe(true)
     expect(manifest.structures.some((item) => item.name === 'Liver')).toBe(true)
-    expect(manifest.structures.every((item) => ![...item.name.trim()].every((character) => character === '?'))).toBe(true)
+    expect(
+      manifest.structures.every(
+        (item) => ![...item.name.trim()].every((character) => character === '?'),
+      ),
+    ).toBe(true)
   })
 
   it('ships compressed model files below Cloudflare Pages per-file size limits', () => {
