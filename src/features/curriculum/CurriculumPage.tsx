@@ -672,68 +672,100 @@ export function CurriculumPage() {
                                     <Trash2 className="size-4" />
                                   </Button>
                                 </div>
-                                <div className="flex min-w-0 flex-wrap items-center gap-2 border-t border-ink/10 pt-3 sm:col-span-3">
-                                  <span className="text-xs font-semibold text-ink-muted">
-                                    Learning flow
-                                  </span>
-                                  <Link
-                                    className="inline-flex min-h-11 items-center rounded-xl border border-ink/10 px-3 py-2 text-sm font-semibold text-clinical-navy hover:bg-warm-ivory"
-                                    to={topicContextHref(
-                                      '/app/notes',
-                                      selectedSubject.id,
-                                      topic.id,
-                                      topic.title,
-                                    )}
-                                  >
-                                    Notes & resources
-                                  </Link>
-                                  <Link
-                                    className="inline-flex min-h-11 items-center rounded-xl border border-ink/10 px-3 py-2 text-sm font-semibold text-clinical-navy hover:bg-warm-ivory"
-                                    to={topicContextHref(
-                                      '/app/ai-tutor',
-                                      selectedSubject.id,
-                                      topic.id,
-                                    )}
-                                  >
-                                    Ask tutor
-                                  </Link>
-                                  <Link
-                                    className="inline-flex min-h-11 items-center rounded-xl border border-ink/10 px-3 py-2 text-sm font-semibold text-clinical-navy hover:bg-warm-ivory"
-                                    to={topicContextHref(
-                                      '/app/flashcards',
-                                      selectedSubject.id,
-                                      topic.id,
-                                    )}
-                                  >
-                                    Make flashcards
-                                  </Link>
-                                  <Link
-                                    className="inline-flex min-h-11 items-center rounded-xl border border-ink/10 px-3 py-2 text-sm font-semibold text-clinical-navy hover:bg-warm-ivory"
-                                    to={topicContextHref(
-                                      '/app/quizzes',
-                                      selectedSubject.id,
-                                      topic.id,
-                                    )}
-                                  >
-                                    Practice quiz
-                                  </Link>
-                                  <Link
-                                    className="inline-flex min-h-11 items-center rounded-xl border border-ink/10 px-3 py-2 text-sm font-semibold text-clinical-navy hover:bg-warm-ivory"
-                                    to="/app/clinical-skills"
-                                  >
-                                    Clinical correlation
-                                  </Link>
-                                  <Link
-                                    className="inline-flex min-h-11 items-center rounded-xl border border-ink/10 px-3 py-2 text-sm font-semibold text-clinical-navy hover:bg-warm-ivory"
-                                    to={topicContextHref(
-                                      '/app/study-plan',
-                                      selectedSubject.id,
-                                      topic.id,
-                                      topic.title,
-                                    )}
-                                  >
-                                    Plan a task
-                                  </Link>
+                                <div className="space-y-3 border-t border-ink/10 pt-3 sm:col-span-3">
+                                  <div className="rounded-xl bg-warm-ivory p-3">
+                                    <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                                      Learning objectives ? study guide
+                                    </p>
+                                    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-clinical-navy">
+                                      <li>
+                                        Describe the core concepts and terminology of{' '}
+                                        {topic.title}.
+                                      </li>
+                                      <li>
+                                        Explain the key mechanisms, relationships, or
+                                        steps involved.
+                                      </li>
+                                      <li>
+                                        Apply the concepts to a suitable example or
+                                        learning case, checking the course RPD for
+                                        required depth.
+                                      </li>
+                                    </ul>
+                                  </div>
+                                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                                    <span className="text-xs font-semibold text-ink-muted">
+                                      Learn ? practise ? revise ? apply
+                                    </span>
+                                    <Link
+                                      className="inline-flex min-h-11 items-center rounded-xl border border-ink/10 px-3 py-2 text-sm font-semibold text-clinical-navy hover:bg-warm-ivory"
+                                      to={topicContextHref(
+                                        '/app/notes',
+                                        selectedSubject.id,
+                                        topic.id,
+                                        topic.title,
+                                      )}
+                                    >
+                                      Notes & resources
+                                    </Link>
+                                    <Link
+                                      className="inline-flex min-h-11 items-center rounded-xl border border-ink/10 px-3 py-2 text-sm font-semibold text-clinical-navy hover:bg-warm-ivory"
+                                      to={topicContextHref(
+                                        '/app/ai-tutor',
+                                        selectedSubject.id,
+                                        topic.id,
+                                      )}
+                                    >
+                                      Ask tutor
+                                    </Link>
+                                    <Link
+                                      className="inline-flex min-h-11 items-center rounded-xl border border-ink/10 px-3 py-2 text-sm font-semibold text-clinical-navy hover:bg-warm-ivory"
+                                      to={topicContextHref(
+                                        '/app/flashcards',
+                                        selectedSubject.id,
+                                        topic.id,
+                                      )}
+                                    >
+                                      Create revision cards
+                                    </Link>
+                                    <Link
+                                      className="inline-flex min-h-11 items-center rounded-xl border border-ink/10 px-3 py-2 text-sm font-semibold text-clinical-navy hover:bg-warm-ivory"
+                                      to={topicContextHref(
+                                        '/app/flashcards',
+                                        selectedSubject.id,
+                                        topic.id,
+                                      )}
+                                    >
+                                      Review saved cards
+                                    </Link>
+                                    <Link
+                                      className="inline-flex min-h-11 items-center rounded-xl border border-ink/10 px-3 py-2 text-sm font-semibold text-clinical-navy hover:bg-warm-ivory"
+                                      to={topicContextHref(
+                                        '/app/quizzes',
+                                        selectedSubject.id,
+                                        topic.id,
+                                      )}
+                                    >
+                                      Practice quiz
+                                    </Link>
+                                    <Link
+                                      className="inline-flex min-h-11 items-center rounded-xl border border-ink/10 px-3 py-2 text-sm font-semibold text-clinical-navy hover:bg-warm-ivory"
+                                      to={`/app/clinical-skills?subjectId=${encodeURIComponent(selectedSubject.id)}&topicId=${encodeURIComponent(topic.id)}&title=${encodeURIComponent(topic.title)}`}
+                                    >
+                                      Clinical correlation
+                                    </Link>
+                                    <Link
+                                      className="inline-flex min-h-11 items-center rounded-xl border border-ink/10 px-3 py-2 text-sm font-semibold text-clinical-navy hover:bg-warm-ivory"
+                                      to={topicContextHref(
+                                        '/app/study-plan',
+                                        selectedSubject.id,
+                                        topic.id,
+                                        topic.title,
+                                      )}
+                                    >
+                                      Plan a task
+                                    </Link>
+                                  </div>
                                 </div>
                               </div>
                             )

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+﻿import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
@@ -182,13 +182,27 @@ describe('curriculum and planner context flows', () => {
     expect(tutor.searchParams.get('subjectId')).toBe(testState.physiologyId)
     expect(tutor.searchParams.get('topicId')).toBe(testState.cardiacId)
 
-    for (const name of ['Make flashcards', 'Practice quiz']) {
+    for (const name of [
+      'Create revision cards',
+      'Review saved cards',
+      'Practice quiz',
+    ]) {
       const url = linkUrl(name)
       expect(url.searchParams.get('intent')).toBe('create')
       expect(url.searchParams.get('generate')).toBe('1')
       expect(url.searchParams.get('subjectId')).toBe(testState.physiologyId)
       expect(url.searchParams.get('topicId')).toBe(testState.cardiacId)
     }
+
+    expect(screen.getByText(/Learning objectives/)).toBeInTheDocument()
+    expect(
+      screen.getByText(/Describe the core concepts and terminology of Cardiac cycle/),
+    ).toBeInTheDocument()
+    const clinical = linkUrl('Clinical correlation')
+    expect(clinical.pathname).toBe('/app/clinical-skills')
+    expect(clinical.searchParams.get('subjectId')).toBe(testState.physiologyId)
+    expect(clinical.searchParams.get('topicId')).toBe(testState.cardiacId)
+    expect(clinical.searchParams.get('title')).toBe('Cardiac cycle')
 
     const planner = linkUrl('Plan a task')
     expect(planner.pathname).toBe('/app/study-plan')
