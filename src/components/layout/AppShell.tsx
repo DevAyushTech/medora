@@ -274,7 +274,7 @@ export function AppShell() {
 
         <main
           aria-busy={pending}
-          className="safe-area-bottom min-h-screen px-4 py-6 sm:px-8 sm:py-10"
+          className="safe-area-bottom min-h-screen px-4 py-5 sm:px-6 sm:py-6"
           id="main-content"
           ref={mainRef}
           tabIndex={-1}
