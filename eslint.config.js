@@ -9,6 +9,9 @@ export default tseslint.config(
   {
     ignores: [
       'dist',
+      '.wrangler',
+      'test-results',
+      'playwright-report',
       'coverage',
       'node_modules',
       'public/anatomy/draco/**',

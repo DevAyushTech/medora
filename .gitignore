@@ -48,3 +48,7 @@ __agent__/
 *.njsproj
 *.sln
 *.sw?
+
+.wrangler/
+test-results/
+playwright-report/

@@ -28,7 +28,7 @@ for (const system of systems) {
   for (const node of document.nodes ?? []) {
     if (typeof node.mesh !== 'number') continue
     const name = node.name ?? document.meshes?.[node.mesh]?.name
-    if (!name) continue
+    if (!name || [...name].every((character) => character === '?')) continue
     const sideMatch = name.match(/\.(l|r)$/i)
     const baseName = name.replace(/\.(l|r)$/i, '')
     const entry =

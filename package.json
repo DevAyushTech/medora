@@ -16,7 +16,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "preview": "vite preview",
-    "curriculum:check": "node scripts/verify-chuvsu-curriculum.mjs"
+    "curriculum:check": "node scripts/verify-chuvsu-curriculum.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@playwright/test": "^1.65.1",

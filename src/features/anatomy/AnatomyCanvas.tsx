@@ -35,6 +35,7 @@ export function AnatomyCanvas({
   const viewerApi = useRef<ViewerApi | null>(null)
   const onSelectRef = useRef(onSelect)
   const [status, setStatus] = useState('Preparing the anatomy viewer…')
+  const [retryToken, setRetryToken] = useState(0)
 
   useEffect(() => {
     onSelectRef.current = onSelect
@@ -293,6 +294,7 @@ export function AnatomyCanvas({
     const api = viewerApi.current
     if (!api) return
     let active = true
+    setStatus('Loading 3D anatomy layers…')
     api.setVisibleSystems(visibleSystems)
     void Promise.all(visibleSystems.map((system) => api.ensureSystem(system)))
       .then(() => {
@@ -306,14 +308,14 @@ export function AnatomyCanvas({
       .catch(() => {
         if (active) {
           setStatus(
-            'A 3D layer could not be loaded. Check your connection and try again.',
+            'A 3D layer could not be loaded. Check your connection or WebGL support, then retry.',
           )
         }
       })
     return () => {
       active = false
     }
-  }, [visibleSystems, selectedId, isolate])
+  }, [visibleSystems, selectedId, isolate, retryToken])
 
   useEffect(() => {
     viewerApi.current?.applySelection(selectedId, isolate)
@@ -329,6 +331,9 @@ export function AnatomyCanvas({
         Interactive 3D · WebGL
       </div>
       <div ref={hostRef} className="h-full w-full" />
+      {status.startsWith('A 3D layer') ? (
+        <button type="button" onClick={() => setRetryToken((value) => value + 1)} className="absolute bottom-14 right-3 z-20 min-h-11 rounded-xl border border-border bg-white px-4 text-sm font-semibold text-clinical-navy shadow-sm">Retry loading</button>
+      ) : null}
       <div className="pointer-events-none absolute bottom-3 left-3 right-3 rounded-xl bg-white/85 px-3 py-2 text-center text-xs text-ink-muted shadow-sm backdrop-blur">
         {status}
       </div>
