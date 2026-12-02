@@ -93,26 +93,55 @@ export function SixYearPathwayPage() {
 
           <section className="space-y-3">
             <h3 className="text-sm font-semibold uppercase tracking-[0.14em] text-ink-muted">
-              Learning modules
+              Learning modules ? suggested semester sequence
             </h3>
-            {year.topics.map((topic, index) => (
-              <article
-                key={topic.title}
-                className="rounded-2xl border border-border bg-white p-4 sm:p-5"
-              >
-                <div className="flex items-start gap-3">
-                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-soft-teal text-xs font-semibold text-clinical-navy">
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
-                  <div className="min-w-0">
-                    <h4 className="font-semibold text-clinical-navy">{topic.title}</h4>
-                    <p className="mt-1 text-sm leading-relaxed text-ink-muted">
-                      {topic.detail}
-                    </p>
+            <p className="text-xs leading-relaxed text-ink-muted">
+              Topics are split into two balanced study blocks for planning only. This is
+              not ChuvSU?s official semester timetable; follow the current cohort
+              schedule and course RPD.
+            </p>
+            {[1, 2].map((semester) => {
+              const splitAt = Math.ceil(year.topics.length / 2)
+              const semesterTopics =
+                semester === 1
+                  ? year.topics.slice(0, splitAt)
+                  : year.topics.slice(splitAt)
+              return (
+                <div key={semester} className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h4 className="font-semibold text-clinical-navy">
+                      Suggested semester {semester}
+                    </h4>
+                    <span className="rounded-full bg-warm-ivory px-3 py-1 text-xs font-medium text-ink-muted">
+                      Supplementary sequence ? not official allocation
+                    </span>
                   </div>
+                  {semesterTopics.map((topic, index) => (
+                    <article
+                      key={topic.title}
+                      className="rounded-2xl border border-border bg-white p-4 sm:p-5"
+                    >
+                      <div className="flex items-start gap-3">
+                        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-soft-teal text-xs font-semibold text-clinical-navy">
+                          {String((semester === 1 ? 0 : splitAt) + index + 1).padStart(
+                            2,
+                            '0',
+                          )}
+                        </span>
+                        <div className="min-w-0">
+                          <h4 className="font-semibold text-clinical-navy">
+                            {topic.title}
+                          </h4>
+                          <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+                            {topic.detail}
+                          </p>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
                 </div>
-              </article>
-            ))}
+              )
+            })}
           </section>
 
           <div className="flex flex-wrap gap-2">
