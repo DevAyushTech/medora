@@ -138,7 +138,9 @@ export function AppShell() {
   const mainRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
-    queueMicrotask(() => mainRef.current?.focus())
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+    if (mainRef.current) mainRef.current.scrollTop = 0
+    queueMicrotask(() => mainRef.current?.focus({ preventScroll: true }))
   }, [location.pathname, location.search])
 
   useEffect(() => {
