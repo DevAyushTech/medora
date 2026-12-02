@@ -10,7 +10,15 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 
 import { Button } from '../../components/ui/Button'
 import { Card, CardContent, CardHeader } from '../../components/ui/Card'
@@ -37,7 +45,12 @@ import {
 } from '../../lib/data/chuvsuOfficialPlan2025'
 import type { NoteFolder, PrivateNote, WorkspaceFile } from '../../types/database'
 import { EpubReader } from './components/EpubReader'
-import { PdfReader } from './components/PdfReader'
+
+const PdfReader = lazy(() =>
+  import('./components/PdfReader').then((module) => ({
+    default: module.PdfReader,
+  })),
+)
 
 function flattenFolders(folders: NoteFolder[]) {
   const result: Array<{ folder: NoteFolder; depth: number }> = []
@@ -367,7 +380,7 @@ export function NotesPage() {
           </span>
         </div>
       ) : null}
-      <div className="grid gap-5 xl:grid-cols-[minmax(15rem,0.7fr)_minmax(0,1.3fr)]">
+      <div className="grid min-w-0 gap-4 sm:gap-5 xl:grid-cols-[minmax(15rem,0.7fr)_minmax(0,1.3fr)]">
         <Card>
           <CardHeader className="flex items-center justify-between gap-3">
             <div>
@@ -385,7 +398,7 @@ export function NotesPage() {
               <FolderPlus className="size-4" />
             </Button>
           </CardHeader>
-          <CardContent className="max-h-[38rem] space-y-2 overflow-y-auto">
+          <CardContent className="max-h-[min(42vh,24rem)] space-y-2 overflow-y-auto overscroll-contain xl:max-h-[38rem]">
             {folderFormOpen ? (
               <form
                 className="space-y-2 rounded-xl bg-warm-ivory p-3"
@@ -645,11 +658,19 @@ export function NotesPage() {
         />
       ) : null}
       {pdfReader ? (
-        <PdfReader
-          fileName={pdfReader.fileName}
-          onClose={() => setPdfReader(null)}
-          url={pdfReader.url}
-        />
+        <Suspense
+          fallback={
+            <div className="fixed inset-0 z-50 grid place-items-center bg-clinical-navy/90 text-sm text-white">
+              Opening PDF reader…
+            </div>
+          }
+        >
+          <PdfReader
+            fileName={pdfReader.fileName}
+            onClose={() => setPdfReader(null)}
+            url={pdfReader.url}
+          />
+        </Suspense>
       ) : null}
     </DataState>
   )

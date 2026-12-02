@@ -1,7 +1,9 @@
 import {
   ArrowRight,
   BookOpen,
+  Bone,
   CalendarClock,
+  Search,
   CheckCircle2,
   CircleAlert,
   ListChecks,
@@ -98,6 +100,15 @@ export function DashboardPage() {
             </Link>
             <Link className={buttonClassName('secondary')} to="/app/curriculum">
               <BookOpen aria-hidden="true" className="size-4" /> Open curriculum
+            </Link>
+            <Link className={buttonClassName('secondary')} to="/app/anatomy">
+              <Bone aria-hidden="true" className="size-4" /> Explore 3D anatomy
+            </Link>
+            <Link
+              className={buttonClassName('secondary')}
+              to="/app/search?mode=research"
+            >
+              <Search aria-hidden="true" className="size-4" /> Find research
             </Link>
           </div>
 

@@ -255,10 +255,17 @@ export function AnatomyCanvas({
     })
     resizeObserver.observe(host)
 
-    renderer.setAnimationLoop(() => {
+    const renderFrame = () => {
       controls.update()
       renderer.render(scene, camera)
-    })
+    }
+    const syncRenderLoop = () => {
+      renderer.setAnimationLoop(
+        document.visibilityState === 'visible' ? renderFrame : null,
+      )
+    }
+    document.addEventListener('visibilitychange', syncRenderLoop)
+    syncRenderLoop()
 
     viewerApi.current = {
       ensureSystem,
@@ -269,6 +276,7 @@ export function AnatomyCanvas({
 
     return () => {
       disposed = true
+      document.removeEventListener('visibilitychange', syncRenderLoop)
       renderer.setAnimationLoop(null)
       renderer.domElement.removeEventListener('pointerdown', handlePointerDown)
       renderer.domElement.removeEventListener('click', handleClick)
@@ -332,7 +340,13 @@ export function AnatomyCanvas({
       </div>
       <div ref={hostRef} className="h-full w-full" />
       {status.startsWith('A 3D layer') ? (
-        <button type="button" onClick={() => setRetryToken((value) => value + 1)} className="absolute bottom-14 right-3 z-20 min-h-11 rounded-xl border border-border bg-white px-4 text-sm font-semibold text-clinical-navy shadow-sm">Retry loading</button>
+        <button
+          type="button"
+          onClick={() => setRetryToken((value) => value + 1)}
+          className="absolute bottom-14 right-3 z-20 min-h-11 rounded-xl border border-border bg-white px-4 text-sm font-semibold text-clinical-navy shadow-sm"
+        >
+          Retry loading
+        </button>
       ) : null}
       <div className="pointer-events-none absolute bottom-3 left-3 right-3 rounded-xl bg-white/85 px-3 py-2 text-center text-xs text-ink-muted shadow-sm backdrop-blur">
         {status}

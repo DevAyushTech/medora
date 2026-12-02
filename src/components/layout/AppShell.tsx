@@ -230,7 +230,10 @@ export function AppShell() {
             </Button>
           </div>
           {mobileNavigationOpen && (
-            <div className="mt-4 border-t border-ink/10 pt-4" id="mobile-navigation">
+            <div
+              className="mt-4 max-h-[min(70svh,42rem)] overflow-y-auto overscroll-contain border-t border-ink/10 pt-4"
+              id="mobile-navigation"
+            >
               <NavigationList onNavigate={() => setMobileNavigationOpen(false)} />
               <div className="mt-6 border-t border-ink/10 pt-4">
                 {installPrompt ? (
