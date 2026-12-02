@@ -85,6 +85,7 @@ export function NotesPage() {
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [search, setSearch] = useState('')
+  const [workspaceTab, setWorkspaceTab] = useState<'all' | 'folders' | 'content'>('all')
   const [backupBusy, setBackupBusy] = useState(false)
   const [newFolderName, setNewFolderName] = useState('')
   const [folderFormOpen, setFolderFormOpen] = useState(false)
@@ -429,7 +430,13 @@ export function NotesPage() {
           {backupBusy ? 'Preparing backup…' : 'Backup Notes'}
         </Button>
       </div>
-      <div className="grid min-w-0 gap-4 sm:gap-5 xl:grid-cols-[minmax(15rem,0.7fr)_minmax(0,1.3fr)]">
+      <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Notes workspace sections">
+        <Button role="tab" aria-selected={workspaceTab === 'all'} variant={workspaceTab === 'all' ? 'primary' : 'secondary'} onClick={() => setWorkspaceTab('all')}>All</Button>
+        <Button role="tab" aria-selected={workspaceTab === 'content'} variant={workspaceTab === 'content' ? 'primary' : 'secondary'} onClick={() => setWorkspaceTab('content')}>Notes & files</Button>
+        <Button role="tab" aria-selected={workspaceTab === 'folders'} variant={workspaceTab === 'folders' ? 'primary' : 'secondary'} onClick={() => setWorkspaceTab('folders')}>Folders</Button>
+      </div>
+      <div className="grid min-w-0 gap-4 sm:gap-5">
+        <div hidden={workspaceTab !== 'all' && workspaceTab !== 'folders'}>
         <Card>
           <CardHeader className="flex items-center justify-between gap-3">
             <div>
@@ -503,8 +510,9 @@ export function NotesPage() {
             ))}
           </CardContent>
         </Card>
+        </div>
 
-        <div className="space-y-5">
+        <div className="space-y-5" hidden={workspaceTab !== 'all' && workspaceTab !== 'content'}>
           <Card>
             <CardHeader className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">

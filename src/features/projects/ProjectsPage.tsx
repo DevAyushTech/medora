@@ -91,6 +91,7 @@ export function ProjectsPage() {
   const [loading, setLoading] = useState(true)
   const [pending, setPending] = useState(false)
   const [search, setSearch] = useState('')
+  const [workspaceTab, setWorkspaceTab] = useState<'all' | 'projects' | 'workspace'>('all')
   const [backupBusy, setBackupBusy] = useState(false)
   const [uploadProgress, setUploadProgress] = useState<number | null>(null)
   const [error, setError] = useState('')
@@ -497,7 +498,13 @@ export function ProjectsPage() {
           {backupBusy ? 'Preparing backup…' : 'Backup Projects'}
         </Button>
       </div>
-      <div className="grid gap-5 xl:grid-cols-[minmax(16rem,0.75fr)_minmax(0,1.4fr)]">
+      <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Project workspace sections">
+        <Button role="tab" aria-selected={workspaceTab === 'all'} variant={workspaceTab === 'all' ? 'primary' : 'secondary'} onClick={() => setWorkspaceTab('all')}>All</Button>
+        <Button role="tab" aria-selected={workspaceTab === 'workspace'} variant={workspaceTab === 'workspace' ? 'primary' : 'secondary'} onClick={() => setWorkspaceTab('workspace')}>Project workspace</Button>
+        <Button role="tab" aria-selected={workspaceTab === 'projects'} variant={workspaceTab === 'projects' ? 'primary' : 'secondary'} onClick={() => setWorkspaceTab('projects')}>All projects</Button>
+      </div>
+      <div className="grid gap-5">
+        <div hidden={workspaceTab !== 'all' && workspaceTab !== 'projects'}>
         <Card>
           <CardHeader className="flex items-center justify-between gap-3">
             <div>
@@ -635,8 +642,9 @@ export function ProjectsPage() {
             ) : null}
           </CardContent>
         </Card>
+        </div>
 
-        <div className="space-y-5">
+        <div className="space-y-5" hidden={workspaceTab !== 'all' && workspaceTab !== 'workspace'}>
           {selectedProject ? (
             <>
               <Card>

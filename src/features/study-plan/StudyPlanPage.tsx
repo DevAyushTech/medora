@@ -98,6 +98,7 @@ export function StudyPlanPage() {
   }))
   const [editingId, setEditingId] = useState<string | null>(null)
   const [formError, setFormError] = useState('')
+  const [planTab, setPlanTab] = useState<'all' | 'planner' | 'editor'>('all')
   const [formOpen, setFormOpen] = useState(
     () =>
       searchParams.get('new') === '1' ||
@@ -260,6 +261,12 @@ export function StudyPlanPage() {
             eyebrow="Year 1 · Study roadmap"
             title="Your study plan is ready."
           />
+          <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Study plan sections">
+            <Button role="tab" aria-selected={planTab === 'all'} variant={planTab === 'all' ? 'primary' : 'secondary'} onClick={() => setPlanTab('all')}>All</Button>
+            <Button role="tab" aria-selected={planTab === 'planner'} variant={planTab === 'planner' ? 'primary' : 'secondary'} onClick={() => setPlanTab('planner')}>Planner & tasks</Button>
+            <Button role="tab" aria-selected={planTab === 'editor'} variant={planTab === 'editor' ? 'primary' : 'secondary'} onClick={() => setPlanTab('editor')}>Add or edit task</Button>
+          </div>
+          <div hidden={planTab !== 'all' && planTab !== 'editor'}>
           <Card className="mb-6">
             <CardHeader className="flex items-start justify-between gap-4">
               <div className="min-w-0">
@@ -474,6 +481,8 @@ export function StudyPlanPage() {
             </details>
           </Card>
 
+          </div>
+          <div hidden={planTab !== 'all' && planTab !== 'planner'}>
           <Card className="mb-6">
             <CardHeader>
               <div className="flex items-start gap-3">
@@ -631,6 +640,7 @@ export function StudyPlanPage() {
               title={data.tasks.length ? 'No matching tasks' : 'Your planner is empty'}
             />
           )}
+          </div>
           <ConfirmDialog
             confirmLabel="Delete task"
             description="This task and its saved planning information will be permanently removed."
