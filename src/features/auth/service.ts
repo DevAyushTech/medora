@@ -16,7 +16,10 @@ export function createAuthService(client: SupabaseClient<Database> | null) {
         password,
         options: { data: { display_name: displayName.trim() } },
       })
-      if (error) throw new Error('Registration could not be completed. Check your details or try again later.')
+      if (error)
+        throw new Error(
+          'Registration could not be completed. Check your details or try again later.',
+        )
       return { needsEmailConfirmation: !data.session }
     },
     async signIn(email: string, password: string) {

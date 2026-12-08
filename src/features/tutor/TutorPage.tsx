@@ -622,11 +622,11 @@ export function TutorPage() {
               Study context & sources
             </Button>
           </div>
-          <div className="mt-4 grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="mt-4 grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_18rem] xl:gap-6">
             <section
               aria-label="Tutor conversation"
               hidden={tutorTab !== 'all' && tutorTab !== 'conversation'}
-              className="order-2 min-w-0 xl:order-1"
+              className="order-1 min-w-0"
             >
               <Card className="overflow-hidden">
                 <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-ink/10">
@@ -863,7 +863,7 @@ export function TutorPage() {
 
             <aside
               hidden={tutorTab !== 'all' && tutorTab !== 'context'}
-              className="order-1 space-y-5 xl:order-2"
+              className="order-2 min-w-0 space-y-5"
             >
               <Card>
                 <CardHeader>
