@@ -89,13 +89,16 @@ export function AnatomyCanvas({
     )
     renderer.domElement.setAttribute('tabindex', '0')
     renderer.domElement.setAttribute('role', 'img')
-    renderer.domElement.style.touchAction = 'none'
+    // Preserve vertical page scrolling on touch devices; the model remains draggable horizontally.
+    renderer.domElement.style.touchAction = 'pan-y'
     host.appendChild(renderer.domElement)
 
     const controls = new OrbitControls(camera, renderer.domElement)
     controls.enableDamping = true
     controls.dampingFactor = 0.08
     controls.enablePan = true
+    // Let tablet wheel/trackpad gestures scroll the document instead of being consumed as viewer zoom.
+    controls.enableZoom = false
     controls.minDistance = 0.6
     controls.maxDistance = 12
     controls.target.set(0, 0, 0)
@@ -331,7 +334,7 @@ export function AnatomyCanvas({
         api.setVisibleSystems(visibleSystems)
         api.applySelection(selectedId, isolate)
         setStatus(
-          'Ready. Drag or use arrow keys to rotate; scroll, pinch, or plus/minus to zoom. Search to select a structure.',
+          'Ready. Drag or use arrow keys to rotate; use plus/minus to zoom. Scroll the page normally; search to select a structure.',
         )
       })
       .catch(() => {
@@ -355,7 +358,7 @@ export function AnatomyCanvas({
   }, [resetToken])
 
   return (
-    <div className="relative h-[min(62svh,560px)] min-h-[320px] overflow-hidden rounded-2xl border border-border bg-[#f4f1eb] sm:h-[560px]">
+    <div className="relative h-[min(48svh,420px)] min-h-[260px] overflow-hidden rounded-2xl border border-border bg-[#f4f1eb] md:h-[440px] xl:h-[560px]">
       <div className="pointer-events-none absolute left-3 top-3 z-10 rounded-full border border-white/70 bg-white/85 px-3 py-1.5 text-xs text-ink-muted shadow-sm backdrop-blur">
         Interactive 3D · WebGL
       </div>
