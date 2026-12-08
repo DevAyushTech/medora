@@ -597,11 +597,11 @@ export function TutorPage() {
             <Button role="tab" aria-selected={tutorTab === 'conversation'} variant={tutorTab === 'conversation' ? 'primary' : 'secondary'} onClick={() => setTutorTab('conversation')}>Tutor conversation</Button>
             <Button role="tab" aria-selected={tutorTab === 'context'} variant={tutorTab === 'context' ? 'primary' : 'secondary'} onClick={() => setTutorTab('context')}>Study context & sources</Button>
           </div>
-          <div className="mt-4 grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="mt-4 grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_18rem] xl:gap-6">
             <section
               aria-label="Tutor conversation"
               hidden={tutorTab !== 'all' && tutorTab !== 'conversation'}
-              className="order-2 min-w-0 xl:order-1"
+              className="order-1 min-w-0"
             >
               <Card className="overflow-hidden">
                 <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-ink/10">
@@ -836,7 +836,7 @@ export function TutorPage() {
               )}
             </section>
 
-            <aside hidden={tutorTab !== 'all' && tutorTab !== 'context'} className="order-1 space-y-5 xl:order-2">
+            <aside hidden={tutorTab !== 'all' && tutorTab !== 'context'} className="order-2 min-w-0 space-y-5">
               <Card>
                 <CardHeader>
                   <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-clinical-navy">
