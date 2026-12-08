@@ -863,7 +863,11 @@ export function TutorPage() {
 
             <aside
               hidden={tutorTab !== 'all' && tutorTab !== 'context'}
+<<<<<<< HEAD
               className="order-2 min-w-0 space-y-5"
+=======
+              className="order-1 space-y-5 xl:order-2"
+>>>>>>> origin/main
             >
               <Card>
                 <CardHeader>
