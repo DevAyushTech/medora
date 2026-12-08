@@ -622,7 +622,7 @@ export function TutorPage() {
               Study context & sources
             </Button>
           </div>
-          <div className="mt-4 grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_18rem] xl:gap-6">
+          <div className="mt-4 grid min-w-0 gap-5 2xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:gap-6">
             <section
               aria-label="Tutor conversation"
               hidden={tutorTab !== 'all' && tutorTab !== 'conversation'}
