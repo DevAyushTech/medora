@@ -10,6 +10,15 @@ export function createAuthService(client: SupabaseClient<Database> | null) {
     return client
   }
   return {
+    async signUp(email: string, password: string, displayName: string) {
+      const { data, error } = await required().auth.signUp({
+        email,
+        password,
+        options: { data: { display_name: displayName.trim() } },
+      })
+      if (error) throw new Error('Registration could not be completed. Check your details or try again later.')
+      return { needsEmailConfirmation: !data.session }
+    },
     async signIn(email: string, password: string) {
       const { error } = await required().auth.signInWithPassword({ email, password })
       if (error)
