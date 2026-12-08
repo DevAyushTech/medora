@@ -91,7 +91,9 @@ export function ProjectsPage() {
   const [loading, setLoading] = useState(true)
   const [pending, setPending] = useState(false)
   const [search, setSearch] = useState('')
-  const [workspaceTab, setWorkspaceTab] = useState<'all' | 'projects' | 'workspace'>('all')
+  const [workspaceTab, setWorkspaceTab] = useState<'all' | 'projects' | 'workspace'>(
+    'all',
+  )
   const [backupBusy, setBackupBusy] = useState(false)
   const [uploadProgress, setUploadProgress] = useState<number | null>(null)
   const [error, setError] = useState('')
@@ -498,153 +500,184 @@ export function ProjectsPage() {
           {backupBusy ? 'Preparing backup…' : 'Backup Projects'}
         </Button>
       </div>
-      <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Project workspace sections">
-        <Button role="tab" aria-selected={workspaceTab === 'all'} variant={workspaceTab === 'all' ? 'primary' : 'secondary'} onClick={() => setWorkspaceTab('all')}>All</Button>
-        <Button role="tab" aria-selected={workspaceTab === 'workspace'} variant={workspaceTab === 'workspace' ? 'primary' : 'secondary'} onClick={() => setWorkspaceTab('workspace')}>Project workspace</Button>
-        <Button role="tab" aria-selected={workspaceTab === 'projects'} variant={workspaceTab === 'projects' ? 'primary' : 'secondary'} onClick={() => setWorkspaceTab('projects')}>All projects</Button>
+      <div
+        className="mb-4 flex flex-wrap gap-2"
+        role="tablist"
+        aria-label="Project workspace sections"
+      >
+        <Button
+          role="tab"
+          aria-selected={workspaceTab === 'all'}
+          variant={workspaceTab === 'all' ? 'primary' : 'secondary'}
+          onClick={() => setWorkspaceTab('all')}
+        >
+          All
+        </Button>
+        <Button
+          role="tab"
+          aria-selected={workspaceTab === 'workspace'}
+          variant={workspaceTab === 'workspace' ? 'primary' : 'secondary'}
+          onClick={() => setWorkspaceTab('workspace')}
+        >
+          Project workspace
+        </Button>
+        <Button
+          role="tab"
+          aria-selected={workspaceTab === 'projects'}
+          variant={workspaceTab === 'projects' ? 'primary' : 'secondary'}
+          onClick={() => setWorkspaceTab('projects')}
+        >
+          All projects
+        </Button>
       </div>
       <div className="grid gap-5">
         <div hidden={workspaceTab !== 'all' && workspaceTab !== 'projects'}>
-        <Card>
-          <CardHeader className="flex items-center justify-between gap-3">
-            <div>
-              <h2 className="font-semibold text-clinical-navy">Your projects</h2>
-              <p className="mt-1 text-xs text-ink-muted">
-                Separate workspaces for every assignment or research project
-              </p>
-            </div>
-            <Button
-              onClick={() => {
-                setProjectForm(blankProject)
-                setProjectFormOpen(true)
-              }}
-            >
-              <Plus className="size-4" /> New
-            </Button>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {projectFormOpen ? (
-              <form
-                className="space-y-3 rounded-xl bg-warm-ivory p-3"
-                onSubmit={saveProject}
+          <Card>
+            <CardHeader className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="font-semibold text-clinical-navy">Your projects</h2>
+                <p className="mt-1 text-xs text-ink-muted">
+                  Separate workspaces for every assignment or research project
+                </p>
+              </div>
+              <Button
+                onClick={() => {
+                  setProjectForm(blankProject)
+                  setProjectFormOpen(true)
+                }}
               >
-                <Input
-                  label="Project title"
-                  value={projectForm.title}
-                  onChange={(event) =>
-                    setProjectForm({ ...projectForm, title: event.target.value })
-                  }
-                  placeholder="e.g. Anatomy research review"
-                  required
-                />
-                <Textarea
-                  label="Project brief"
-                  rows={3}
-                  value={projectForm.description}
-                  onChange={(event) =>
-                    setProjectForm({ ...projectForm, description: event.target.value })
-                  }
-                  placeholder="What is this project about?"
-                />
-                <Input
-                  label="Target date (optional)"
-                  type="date"
-                  value={projectForm.dueDate}
-                  onChange={(event) =>
-                    setProjectForm({ ...projectForm, dueDate: event.target.value })
-                  }
-                />
-                <div className="flex gap-2">
-                  <Button disabled={pending} type="submit">
-                    Create project
-                  </Button>
-                  <Button
-                    onClick={() => {
-                      setProjectFormOpen(false)
-                      if (selectedProject) {
-                        setProjectForm({
-                          title: selectedProject.title,
-                          description: selectedProject.description,
-                          status: selectedProject.status,
-                          dueDate: selectedProject.due_date ?? '',
-                        })
-                      }
-                    }}
-                    type="button"
-                    variant="ghost"
-                  >
-                    Cancel
-                  </Button>
-                </div>
-              </form>
-            ) : null}
-            {projects
-              .filter(
-                (project) =>
-                  !normalizedSearch ||
-                  `${project.title} ${project.description} ${project.status}`
-                    .toLocaleLowerCase()
-                    .includes(normalizedSearch) ||
-                  documents.some(
-                    (document) =>
-                      document.project_id === project.id &&
-                      `${document.title} ${document.body}`
-                        .toLocaleLowerCase()
-                        .includes(normalizedSearch),
-                  ) ||
-                  folders.some(
-                    (folder) =>
-                      folder.project_id === project.id &&
-                      folder.name.toLocaleLowerCase().includes(normalizedSearch),
-                  ) ||
-                  files.some((file) => {
-                    const folder = folders.find(
-                      (item) => item.id === file.project_folder_id,
-                    )
-                    return (
-                      folder?.project_id === project.id &&
-                      file.file_name.toLocaleLowerCase().includes(normalizedSearch)
-                    )
-                  }),
-              )
-              .map((project) => (
-                <button
-                  aria-pressed={project.id === selectedProjectId}
-                  className={`w-full rounded-xl border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-muted-teal ${project.id === selectedProjectId ? 'border-muted-teal bg-soft-teal' : 'border-border hover:bg-warm-ivory'}`}
-                  key={project.id}
-                  onClick={() => chooseProject(project.id)}
-                  type="button"
+                <Plus className="size-4" /> New
+              </Button>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {projectFormOpen ? (
+                <form
+                  className="space-y-3 rounded-xl bg-warm-ivory p-3"
+                  onSubmit={saveProject}
                 >
-                  <span className="flex items-center gap-2 font-semibold text-clinical-navy">
-                    <FolderKanban className="size-4 text-muted-teal" />
-                    {project.title}
-                  </span>
-                  <span className="mt-2 block line-clamp-2 text-xs text-ink-muted">
-                    {project.description || 'No project brief yet.'}
-                  </span>
-                  <span className="mt-2 block text-[0.7rem] capitalize text-ink-muted">
-                    {project.status.replace('_', ' ')}
-                    {project.due_date ? ` · Due ${project.due_date}` : ''}
-                  </span>
-                </button>
-              ))}
-            {!projects.length ? (
-              <EmptyState
-                action={
-                  <Button onClick={() => setProjectFormOpen(true)}>
-                    <Plus className="size-4" /> Create first project
-                  </Button>
-                }
-                description="Create a project once. MEDORA automatically prepares folders for the brief, literature review, research notes, drafts, references and final submission."
-                icon={FolderKanban}
-                title="Your project space is ready"
-              />
-            ) : null}
-          </CardContent>
-        </Card>
+                  <Input
+                    label="Project title"
+                    value={projectForm.title}
+                    onChange={(event) =>
+                      setProjectForm({ ...projectForm, title: event.target.value })
+                    }
+                    placeholder="e.g. Anatomy research review"
+                    required
+                  />
+                  <Textarea
+                    label="Project brief"
+                    rows={3}
+                    value={projectForm.description}
+                    onChange={(event) =>
+                      setProjectForm({
+                        ...projectForm,
+                        description: event.target.value,
+                      })
+                    }
+                    placeholder="What is this project about?"
+                  />
+                  <Input
+                    label="Target date (optional)"
+                    type="date"
+                    value={projectForm.dueDate}
+                    onChange={(event) =>
+                      setProjectForm({ ...projectForm, dueDate: event.target.value })
+                    }
+                  />
+                  <div className="flex gap-2">
+                    <Button disabled={pending} type="submit">
+                      Create project
+                    </Button>
+                    <Button
+                      onClick={() => {
+                        setProjectFormOpen(false)
+                        if (selectedProject) {
+                          setProjectForm({
+                            title: selectedProject.title,
+                            description: selectedProject.description,
+                            status: selectedProject.status,
+                            dueDate: selectedProject.due_date ?? '',
+                          })
+                        }
+                      }}
+                      type="button"
+                      variant="ghost"
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </form>
+              ) : null}
+              {projects
+                .filter(
+                  (project) =>
+                    !normalizedSearch ||
+                    `${project.title} ${project.description} ${project.status}`
+                      .toLocaleLowerCase()
+                      .includes(normalizedSearch) ||
+                    documents.some(
+                      (document) =>
+                        document.project_id === project.id &&
+                        `${document.title} ${document.body}`
+                          .toLocaleLowerCase()
+                          .includes(normalizedSearch),
+                    ) ||
+                    folders.some(
+                      (folder) =>
+                        folder.project_id === project.id &&
+                        folder.name.toLocaleLowerCase().includes(normalizedSearch),
+                    ) ||
+                    files.some((file) => {
+                      const folder = folders.find(
+                        (item) => item.id === file.project_folder_id,
+                      )
+                      return (
+                        folder?.project_id === project.id &&
+                        file.file_name.toLocaleLowerCase().includes(normalizedSearch)
+                      )
+                    }),
+                )
+                .map((project) => (
+                  <button
+                    aria-pressed={project.id === selectedProjectId}
+                    className={`w-full rounded-xl border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-muted-teal ${project.id === selectedProjectId ? 'border-muted-teal bg-soft-teal' : 'border-border hover:bg-warm-ivory'}`}
+                    key={project.id}
+                    onClick={() => chooseProject(project.id)}
+                    type="button"
+                  >
+                    <span className="flex items-center gap-2 font-semibold text-clinical-navy">
+                      <FolderKanban className="size-4 text-muted-teal" />
+                      {project.title}
+                    </span>
+                    <span className="mt-2 block line-clamp-2 text-xs text-ink-muted">
+                      {project.description || 'No project brief yet.'}
+                    </span>
+                    <span className="mt-2 block text-[0.7rem] capitalize text-ink-muted">
+                      {project.status.replace('_', ' ')}
+                      {project.due_date ? ` · Due ${project.due_date}` : ''}
+                    </span>
+                  </button>
+                ))}
+              {!projects.length ? (
+                <EmptyState
+                  action={
+                    <Button onClick={() => setProjectFormOpen(true)}>
+                      <Plus className="size-4" /> Create first project
+                    </Button>
+                  }
+                  description="Create a project once. MEDORA automatically prepares folders for the brief, literature review, research notes, drafts, references and final submission."
+                  icon={FolderKanban}
+                  title="Your project space is ready"
+                />
+              ) : null}
+            </CardContent>
+          </Card>
         </div>
 
-        <div className="space-y-5" hidden={workspaceTab !== 'all' && workspaceTab !== 'workspace'}>
+        <div
+          className="space-y-5"
+          hidden={workspaceTab !== 'all' && workspaceTab !== 'workspace'}
+        >
           {selectedProject ? (
             <>
               <Card>

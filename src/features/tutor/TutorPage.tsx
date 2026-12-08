@@ -592,10 +592,35 @@ export function TutorPage() {
             </div>
           </div>
 
-          <div className="mt-6 mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Tutor sections">
-            <Button role="tab" aria-selected={tutorTab === 'all'} variant={tutorTab === 'all' ? 'primary' : 'secondary'} onClick={() => setTutorTab('all')}>All</Button>
-            <Button role="tab" aria-selected={tutorTab === 'conversation'} variant={tutorTab === 'conversation' ? 'primary' : 'secondary'} onClick={() => setTutorTab('conversation')}>Tutor conversation</Button>
-            <Button role="tab" aria-selected={tutorTab === 'context'} variant={tutorTab === 'context' ? 'primary' : 'secondary'} onClick={() => setTutorTab('context')}>Study context & sources</Button>
+          <div
+            className="mt-6 mb-4 flex flex-wrap gap-2"
+            role="tablist"
+            aria-label="Tutor sections"
+          >
+            <Button
+              role="tab"
+              aria-selected={tutorTab === 'all'}
+              variant={tutorTab === 'all' ? 'primary' : 'secondary'}
+              onClick={() => setTutorTab('all')}
+            >
+              All
+            </Button>
+            <Button
+              role="tab"
+              aria-selected={tutorTab === 'conversation'}
+              variant={tutorTab === 'conversation' ? 'primary' : 'secondary'}
+              onClick={() => setTutorTab('conversation')}
+            >
+              Tutor conversation
+            </Button>
+            <Button
+              role="tab"
+              aria-selected={tutorTab === 'context'}
+              variant={tutorTab === 'context' ? 'primary' : 'secondary'}
+              onClick={() => setTutorTab('context')}
+            >
+              Study context & sources
+            </Button>
           </div>
           <div className="mt-4 grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_18rem] xl:gap-6">
             <section
@@ -836,7 +861,10 @@ export function TutorPage() {
               )}
             </section>
 
-            <aside hidden={tutorTab !== 'all' && tutorTab !== 'context'} className="order-2 min-w-0 space-y-5">
+            <aside
+              hidden={tutorTab !== 'all' && tutorTab !== 'context'}
+              className="order-2 min-w-0 space-y-5"
+            >
               <Card>
                 <CardHeader>
                   <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-clinical-navy">

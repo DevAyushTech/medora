@@ -297,9 +297,29 @@ export function AnatomyPage() {
       </div>
 
       {error ? <ErrorMessage>{error}</ErrorMessage> : null}
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Anatomy study sections">
-        <button type="button" role="tab" aria-selected={anatomyTab === 'atlas'} onClick={() => setAnatomyTab('atlas')} className={`min-h-10 rounded-xl border px-4 py-2 text-sm font-semibold ${anatomyTab === 'atlas' ? 'border-muted-teal bg-soft-teal text-clinical-navy' : 'border-border bg-white text-ink-muted'}`}>3D atlas</button>
-        <button type="button" role="tab" aria-selected={anatomyTab === 'muscles'} onClick={() => setAnatomyTab('muscles')} className={`min-h-10 rounded-xl border px-4 py-2 text-sm font-semibold ${anatomyTab === 'muscles' ? 'border-muted-teal bg-soft-teal text-clinical-navy' : 'border-border bg-white text-ink-muted'}`}>Muscle study index</button>
+      <div
+        className="flex flex-wrap gap-2"
+        role="tablist"
+        aria-label="Anatomy study sections"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={anatomyTab === 'atlas'}
+          onClick={() => setAnatomyTab('atlas')}
+          className={`min-h-10 rounded-xl border px-4 py-2 text-sm font-semibold ${anatomyTab === 'atlas' ? 'border-muted-teal bg-soft-teal text-clinical-navy' : 'border-border bg-white text-ink-muted'}`}
+        >
+          3D atlas
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={anatomyTab === 'muscles'}
+          onClick={() => setAnatomyTab('muscles')}
+          className={`min-h-10 rounded-xl border px-4 py-2 text-sm font-semibold ${anatomyTab === 'muscles' ? 'border-muted-teal bg-soft-teal text-clinical-navy' : 'border-border bg-white text-ink-muted'}`}
+        >
+          Muscle study index
+        </button>
       </div>
 
       {referenceModel === 'male' ? (
@@ -620,66 +640,68 @@ export function AnatomyPage() {
           )}
 
           <div hidden={anatomyTab !== 'muscles'}>
-          <Card>
-            <CardContent className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="font-semibold text-clinical-navy">
-                    Muscle study index
-                  </h2>
-                  <p className="mt-1 text-xs text-ink-muted">
-                    {muscleReferences.length} source-linked muscle cards · English and
-                    Latin
-                  </p>
+            <Card>
+              <CardContent className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="font-semibold text-clinical-navy">
+                      Muscle study index
+                    </h2>
+                    <p className="mt-1 text-xs text-ink-muted">
+                      {muscleReferences.length} source-linked muscle cards · English and
+                      Latin
+                    </p>
+                  </div>
+                  <span className="rounded-full bg-soft-teal px-3 py-1 text-xs font-semibold text-clinical-navy">
+                    CC BY-SA 4.0
+                  </span>
                 </div>
-                <span className="rounded-full bg-soft-teal px-3 py-1 text-xs font-semibold text-clinical-navy">
-                  CC BY-SA 4.0
-                </span>
-              </div>
-              <Input
-                autoComplete="off"
-                label="Search muscle cards"
-                onChange={(event) => setMuscleSearch(event.target.value)}
-                placeholder="e.g. deltoid, gluteus medius, musculus masseter…"
-                value={muscleSearch}
-              />
-              {filteredMuscles.length ? (
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {filteredMuscles.map((record) => (
-                    <button
-                      aria-pressed={
-                        selectedMuscleId === record.id || activeMuscle?.id === record.id
-                      }
-                      className={`rounded-xl border p-3 text-left transition-colors hover:bg-warm-ivory ${selectedMuscleId === record.id || activeMuscle?.id === record.id ? 'border-muted-teal bg-soft-teal/50' : 'border-border'}`}
-                      key={record.id}
-                      onClick={() => selectMuscleReference(record)}
-                      type="button"
-                    >
-                      <span className="block text-sm font-semibold text-clinical-navy">
-                        {record.name}
-                      </span>
-                      <span className="mt-1 block text-xs italic text-ink-muted">
-                        {record.latin}
-                      </span>
-                      {record.region ? (
-                        <span className="mt-1 block text-[0.68rem] text-muted-teal">
-                          {record.region}
+                <Input
+                  autoComplete="off"
+                  label="Search muscle cards"
+                  onChange={(event) => setMuscleSearch(event.target.value)}
+                  placeholder="e.g. deltoid, gluteus medius, musculus masseter…"
+                  value={muscleSearch}
+                />
+                {filteredMuscles.length ? (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {filteredMuscles.map((record) => (
+                      <button
+                        aria-pressed={
+                          selectedMuscleId === record.id ||
+                          activeMuscle?.id === record.id
+                        }
+                        className={`rounded-xl border p-3 text-left transition-colors hover:bg-warm-ivory ${selectedMuscleId === record.id || activeMuscle?.id === record.id ? 'border-muted-teal bg-soft-teal/50' : 'border-border'}`}
+                        key={record.id}
+                        onClick={() => selectMuscleReference(record)}
+                        type="button"
+                      >
+                        <span className="block text-sm font-semibold text-clinical-navy">
+                          {record.name}
                         </span>
-                      ) : null}
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <p className="rounded-xl bg-warm-ivory p-3 text-sm text-ink-muted">
-                  No muscle card matches that search. Try an English or Latin name.
+                        <span className="mt-1 block text-xs italic text-ink-muted">
+                          {record.latin}
+                        </span>
+                        {record.region ? (
+                          <span className="mt-1 block text-[0.68rem] text-muted-teal">
+                            {record.region}
+                          </span>
+                        ) : null}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="rounded-xl bg-warm-ivory p-3 text-sm text-ink-muted">
+                    No muscle card matches that search. Try an English or Latin name.
+                  </p>
+                )}
+                <p className="text-[0.7rem] leading-relaxed text-ink-muted">
+                  The cards are attributed to their source and share the CC BY-SA 4.0
+                  licence. They are educational references, not patient-care
+                  instructions.
                 </p>
-              )}
-              <p className="text-[0.7rem] leading-relaxed text-ink-muted">
-                The cards are attributed to their source and share the CC BY-SA 4.0
-                licence. They are educational references, not patient-care instructions.
-              </p>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
           </div>
         </>
       ) : (

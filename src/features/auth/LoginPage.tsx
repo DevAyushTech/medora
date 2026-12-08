@@ -73,7 +73,14 @@ export function LoginPage() {
                   {configurationMessage} Allow tab storage in your browser.
                 </ErrorMessage>
               )}
-              {notice && <p aria-live="polite" className="mb-4 rounded-xl bg-soft-teal px-3 py-2 text-sm">{notice}</p>}
+              {notice && (
+                <p
+                  aria-live="polite"
+                  className="mb-4 rounded-xl bg-soft-teal px-3 py-2 text-sm"
+                >
+                  {notice}
+                </p>
+              )}
               {(error || auth.error) && (
                 <ErrorMessage>{error || auth.error}</ErrorMessage>
               )}
@@ -85,17 +92,27 @@ export function LoginPage() {
                   const form = event.currentTarget
                   const formValues = Object.fromEntries(new FormData(form))
                   const parsed = loginSchema.safeParse(formValues)
-                  const registrationPassword = registering ? passwordSchema.safeParse({ password: String(formValues.password ?? ''), confirmation: String(formValues.password ?? '') }) : null
+                  const registrationPassword = registering
+                    ? passwordSchema.safeParse({
+                        password: String(formValues.password ?? ''),
+                        confirmation: String(formValues.password ?? ''),
+                      })
+                    : null
                   setFields({})
                   setError('')
                   setNotice('')
-                  if (!parsed.success || (registrationPassword && !registrationPassword.success)) {
+                  if (
+                    !parsed.success ||
+                    (registrationPassword && !registrationPassword.success)
+                  ) {
                     setFields(
                       Object.fromEntries(
-                        [...(parsed.success ? [] : parsed.error.issues), ...(registrationPassword && !registrationPassword.success ? registrationPassword.error.issues : [])].map((issue) => [
-                          String(issue.path[0]),
-                          issue.message,
-                        ]),
+                        [
+                          ...(parsed.success ? [] : parsed.error.issues),
+                          ...(registrationPassword && !registrationPassword.success
+                            ? registrationPassword.error.issues
+                            : []),
+                        ].map((issue) => [String(issue.path[0]), issue.message]),
                       ),
                     )
                     return
@@ -104,16 +121,29 @@ export function LoginPage() {
                   try {
                     if (registering) {
                       const name = String(formValues.display_name ?? '').trim()
-                      if (!name) { setFields({ display_name: 'Enter your name.' }); return }
-                      const result = await authService.signUp(parsed.data.email, parsed.data.password, name)
-                      setNotice(result.needsEmailConfirmation ? 'Account created. Check your email to confirm, then sign in.' : 'Account created. You are signed in.')
+                      if (!name) {
+                        setFields({ display_name: 'Enter your name.' })
+                        return
+                      }
+                      const result = await authService.signUp(
+                        parsed.data.email,
+                        parsed.data.password,
+                        name,
+                      )
+                      setNotice(
+                        result.needsEmailConfirmation
+                          ? 'Account created. Check your email to confirm, then sign in.'
+                          : 'Account created. You are signed in.',
+                      )
                       if (result.needsEmailConfirmation) setRegistering(false)
                     } else {
                       await authService.signIn(parsed.data.email, parsed.data.password)
                     }
                   } catch {
                     setError(
-                      registering ? 'Unable to create your account. Check the details and try again.' : 'Unable to sign in. Check your credentials and email verification, or try again later.',
+                      registering
+                        ? 'Unable to create your account. Check the details and try again.'
+                        : 'Unable to sign in. Check your credentials and email verification, or try again later.',
                     )
                   } finally {
                     form.reset()
@@ -121,7 +151,16 @@ export function LoginPage() {
                   }
                 }}
               >
-                {registering && <Input name="display_name" error={fields.display_name} disabled={unavailable || pending} autoComplete="name" label="Your name" placeholder="Name" />}
+                {registering && (
+                  <Input
+                    name="display_name"
+                    error={fields.display_name}
+                    disabled={unavailable || pending}
+                    autoComplete="name"
+                    label="Your name"
+                    placeholder="Name"
+                  />
+                )}
                 <Input
                   name="email"
                   error={fields.email}
@@ -135,7 +174,7 @@ export function LoginPage() {
                   name="password"
                   error={fields.password}
                   disabled={unavailable || pending}
-                  autoComplete={registering ? "new-password" : "current-password"}
+                  autoComplete={registering ? 'new-password' : 'current-password'}
                   label="Password"
                   placeholder="••••••••••••"
                   type="password"
@@ -149,13 +188,28 @@ export function LoginPage() {
                 </Button>
               </form>
 
-              <button type="button" className="mt-4 block text-sm underline" onClick={() => { setRegistering((value) => !value); setError(''); setNotice(''); setFields({}) }}>{registering ? 'Already have an account? Sign in' : 'New here? Create an account'}</button>
-              {!registering && <Link
-                className="mt-5 inline-block text-sm underline"
-                to="/auth/reset-password"
+              <button
+                type="button"
+                className="mt-4 block text-sm underline"
+                onClick={() => {
+                  setRegistering((value) => !value)
+                  setError('')
+                  setNotice('')
+                  setFields({})
+                }}
               >
-                Forgot your password?
-              </Link>}
+                {registering
+                  ? 'Already have an account? Sign in'
+                  : 'New here? Create an account'}
+              </button>
+              {!registering && (
+                <Link
+                  className="mt-5 inline-block text-sm underline"
+                  to="/auth/reset-password"
+                >
+                  Forgot your password?
+                </Link>
+              )}
             </CardContent>
           </Card>
         </div>

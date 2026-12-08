@@ -500,561 +500,586 @@ export function QuizzesPage() {
             eyebrow="Year 1 · Quiz practice"
             title="Practice with intention."
           />
-          <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Quiz sections">
-            <Button role="tab" aria-selected={sectionTab === 'all'} variant={sectionTab === 'all' ? 'primary' : 'secondary'} onClick={() => setSectionTab('all')}>All</Button>
-            <Button role="tab" aria-selected={sectionTab === 'library'} variant={sectionTab === 'library' ? 'primary' : 'secondary'} onClick={() => setSectionTab('library')}>Quiz library</Button>
-            <Button role="tab" aria-selected={sectionTab === 'create'} variant={sectionTab === 'create' ? 'primary' : 'secondary'} onClick={() => setSectionTab('create')}>Create quizzes</Button>
+          <div
+            className="mb-4 flex flex-wrap gap-2"
+            role="tablist"
+            aria-label="Quiz sections"
+          >
+            <Button
+              role="tab"
+              aria-selected={sectionTab === 'all'}
+              variant={sectionTab === 'all' ? 'primary' : 'secondary'}
+              onClick={() => setSectionTab('all')}
+            >
+              All
+            </Button>
+            <Button
+              role="tab"
+              aria-selected={sectionTab === 'library'}
+              variant={sectionTab === 'library' ? 'primary' : 'secondary'}
+              onClick={() => setSectionTab('library')}
+            >
+              Quiz library
+            </Button>
+            <Button
+              role="tab"
+              aria-selected={sectionTab === 'create'}
+              variant={sectionTab === 'create' ? 'primary' : 'secondary'}
+              onClick={() => setSectionTab('create')}
+            >
+              Create quizzes
+            </Button>
           </div>
           <div hidden={sectionTab !== 'all' && sectionTab !== 'create'}>
-          <Card className="mb-6 border-muted-teal/30 bg-soft-teal/20">
-            <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0">
-                <h2 className="text-lg font-semibold text-clinical-navy">
-                  Add to your quiz library
-                </h2>
-                <p className="mt-1 text-sm text-ink-muted">
-                  Your saved practice sets stay visible while you choose how to create
-                  the next one.
-                </p>
-              </div>
-              <div
-                aria-label="Quiz creation modes"
-                className="flex flex-wrap gap-2"
-                role="group"
-              >
-                <Button
-                  aria-controls="manual-quiz-creation"
-                  aria-expanded={composer === 'manual'}
-                  onClick={() => setComposer(composer === 'manual' ? null : 'manual')}
-                  variant={composer === 'manual' ? 'primary' : 'secondary'}
+            <Card className="mb-6 border-muted-teal/30 bg-soft-teal/20">
+              <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <h2 className="text-lg font-semibold text-clinical-navy">
+                    Add to your quiz library
+                  </h2>
+                  <p className="mt-1 text-sm text-ink-muted">
+                    Your saved practice sets stay visible while you choose how to create
+                    the next one.
+                  </p>
+                </div>
+                <div
+                  aria-label="Quiz creation modes"
+                  className="flex flex-wrap gap-2"
+                  role="group"
                 >
-                  <Plus className="size-4" /> Manual quiz
-                </Button>
-                <Button
-                  aria-controls="ai-quiz-generation"
-                  aria-expanded={composer === 'ai'}
-                  onClick={() => setComposer(composer === 'ai' ? null : 'ai')}
-                  variant={composer === 'ai' ? 'primary' : 'secondary'}
-                >
-                  <Sparkles className="size-4" /> AI generation
-                  {aiQuestions.length
-                    ? ` · ${aiQuestions.length} draft${aiQuestions.length === 1 ? '' : 's'}`
-                    : ''}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-          {composer === 'manual' && (
-            <Card className="mb-6" id="manual-quiz-creation">
-              <CardHeader>
-                <h2 className="text-lg font-semibold text-clinical-navy">
-                  Create a quiz
-                </h2>
-                <p className="mt-1 text-sm text-ink-muted">
-                  Author-created questions are the source of truth in this workspace.
-                </p>
-              </CardHeader>
-              <CardContent>
-                <form
-                  className="grid gap-4 md:grid-cols-2"
-                  onSubmit={(event) => {
-                    event.preventDefault()
-                    void create()
-                  }}
-                >
-                  <Input
-                    id="title"
-                    className="md:col-span-2"
-                    label="Title"
-                    disabled={pending}
-                    value={title}
-                    onChange={(event) => setTitle(event.target.value)}
-                    placeholder="e.g. Upper limb review"
-                    required
-                  />
-                  <Textarea
-                    className="md:col-span-2"
-                    label="Description (optional)"
-                    disabled={pending}
-                    value={description}
-                    onChange={(event) => setDescription(event.target.value)}
-                    placeholder="What should this practice set help you revisit?"
-                    rows={3}
-                  />
-                  <Select
-                    label="Subject (optional)"
-                    disabled={pending}
-                    value={subjectId}
-                    onChange={(event) => setSubjectId(event.target.value)}
+                  <Button
+                    aria-controls="manual-quiz-creation"
+                    aria-expanded={composer === 'manual'}
+                    onClick={() => setComposer(composer === 'manual' ? null : 'manual')}
+                    variant={composer === 'manual' ? 'primary' : 'secondary'}
                   >
-                    <option value="">No subject</option>
-                    {workspace.data.subjects
-                      .filter((subject) => !subject.archived)
-                      .map((subject) => (
-                        <option key={subject.id} value={subject.id}>
-                          {subject.name}
-                        </option>
-                      ))}
-                  </Select>
-                  <Input
-                    label="Pass threshold (%)"
-                    type="number"
-                    min={0}
-                    max={100}
-                    disabled={pending}
-                    value={threshold}
-                    onChange={(event) => setThreshold(event.target.value)}
-                  />
-                  <Button disabled={pending} className="md:col-span-2" type="submit">
-                    <Plus className="size-4" />
-                    {pending ? 'Creating…' : 'Create quiz'}
+                    <Plus className="size-4" /> Manual quiz
                   </Button>
-                </form>
-                {formError && (
-                  <div className="mt-4">
-                    <ErrorMessage>{formError}</ErrorMessage>
-                  </div>
-                )}
+                  <Button
+                    aria-controls="ai-quiz-generation"
+                    aria-expanded={composer === 'ai'}
+                    onClick={() => setComposer(composer === 'ai' ? null : 'ai')}
+                    variant={composer === 'ai' ? 'primary' : 'secondary'}
+                  >
+                    <Sparkles className="size-4" /> AI generation
+                    {aiQuestions.length
+                      ? ` · ${aiQuestions.length} draft${aiQuestions.length === 1 ? '' : 's'}`
+                      : ''}
+                  </Button>
+                </div>
               </CardContent>
             </Card>
-          )}
-          {composer === 'ai' && (
-            <Card className="mb-6 border-muted-teal/30 bg-soft-teal/20">
-              <CardHeader>
-                <div className="flex items-start gap-3">
-                  <Sparkles className="mt-1 size-5 shrink-0 text-muted-teal" />
-                  <div>
-                    <h2 className="text-lg font-semibold text-clinical-navy">
-                      Generate a quiz with AI
-                    </h2>
-                    <p className="mt-1 text-sm text-ink-muted">
-                      Questions are validated before they can be saved. They are study
-                      drafts, not official examination material.
-                    </p>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid gap-4 md:grid-cols-2">
-                  <Input
-                    className="md:col-span-2"
-                    label="Quiz title (optional)"
-                    maxLength={240}
-                    disabled={aiPending || aiSaving || Boolean(aiQuizId)}
-                    value={aiTitle}
-                    onChange={(event) => setAiTitle(event.target.value)}
-                    placeholder="e.g. Cardiac cycle practice"
-                  />
-                  <Textarea
-                    className="md:col-span-2"
-                    label="Quiz description (optional)"
-                    disabled={aiPending || aiSaving || Boolean(aiQuizId)}
-                    value={aiDescription}
-                    onChange={(event) => setAiDescription(event.target.value)}
-                    placeholder="What should this practice set help you revisit?"
-                    rows={2}
-                  />
-                  <Input
-                    className="md:col-span-2"
-                    label="Topic"
-                    maxLength={160}
-                    disabled={aiPending || aiSaving}
-                    value={aiTopic}
-                    onChange={(event) => setAiTopic(event.target.value)}
-                    placeholder="e.g. cardiac cycle"
-                  />
-                  <Select
-                    label="AI subject"
-                    value={aiSubjectId}
-                    disabled={aiPending || aiSaving}
-                    onChange={(event) => {
-                      const nextSubjectId = event.target.value
-                      setAiSubjectId(nextSubjectId)
-                      setAiTopicId((current) => {
-                        const selected = workspace.data?.topics.find(
-                          (topic) => topic.id === current,
-                        )
-                        return selected?.subject_id === nextSubjectId ? current : ''
-                      })
+            {composer === 'manual' && (
+              <Card className="mb-6" id="manual-quiz-creation">
+                <CardHeader>
+                  <h2 className="text-lg font-semibold text-clinical-navy">
+                    Create a quiz
+                  </h2>
+                  <p className="mt-1 text-sm text-ink-muted">
+                    Author-created questions are the source of truth in this workspace.
+                  </p>
+                </CardHeader>
+                <CardContent>
+                  <form
+                    className="grid gap-4 md:grid-cols-2"
+                    onSubmit={(event) => {
+                      event.preventDefault()
+                      void create()
                     }}
                   >
-                    <option value="">Standalone quiz</option>
-                    {workspace.data.subjects
-                      .filter((subject) => !subject.archived)
-                      .map((subject) => (
-                        <option key={subject.id} value={subject.id}>
-                          {subject.name}
-                        </option>
-                      ))}
-                  </Select>
-                  <Select
-                    label="AI saved topic (optional)"
-                    value={aiTopicId}
-                    disabled={aiPending || aiSaving}
-                    onChange={(event) => {
-                      const nextTopicId = event.target.value
-                      setAiTopicId(nextTopicId)
-                      const selected = workspace.data?.topics.find(
-                        (topic) => topic.id === nextTopicId,
-                      )
-                      if (selected) setAiSubjectId(selected.subject_id)
-                    }}
-                  >
-                    <option value="">Use typed topic only</option>
-                    {aiTopics.map((topic) => (
-                      <option key={topic.id} value={topic.id}>
-                        {topic.title}
-                      </option>
-                    ))}
-                  </Select>
-                  <Select
-                    label="Question count"
-                    value={aiCount}
-                    disabled={aiPending || aiSaving}
-                    onChange={(event) => setAiCount(event.target.value)}
-                  >
-                    {[1, 2, 3, 4, 5, 6, 8].map((count) => (
-                      <option key={count} value={count}>
-                        {count} questions
-                      </option>
-                    ))}
-                  </Select>
-                  <Select
-                    label="Difficulty"
-                    value={aiDifficulty}
-                    disabled={aiPending || aiSaving}
-                    onChange={(event) =>
-                      setAiDifficulty(event.target.value as AiDifficulty)
-                    }
-                  >
-                    <option value="first_year">First-year MBBS</option>
-                    <option value="gentle">Gentle introduction</option>
-                    <option value="exam_review">Exam review</option>
-                  </Select>
-                  <Input
-                    label="Pass threshold (%)"
-                    type="number"
-                    min={0}
-                    max={100}
-                    disabled={aiPending || aiSaving || Boolean(aiQuizId)}
-                    value={aiPassThreshold}
-                    onChange={(event) => setAiPassThreshold(event.target.value)}
-                  />
-                  <div className="flex items-end">
-                    {aiPending ? (
-                      <Button
-                        aria-label="Cancel quiz generation"
-                        onClick={cancelAiGeneration}
-                        variant="ghost"
-                      >
-                        <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" />{' '}
-                        Cancel
-                      </Button>
-                    ) : (
-                      <Button
-                        disabled={aiSaving || aiQuestions.length > 0}
-                        onClick={() => void generateAiQuiz()}
-                      >
-                        <Sparkles className="size-4" /> Generate questions
-                      </Button>
-                    )}
-                  </div>
-                </div>
-                <p className="text-xs leading-relaxed text-ink-muted">
-                  This subject, topic, difficulty, and count belong to the AI result
-                  itself; they do not read from the hidden manual quiz form. A typed
-                  topic works without a saved topic. Each generation may use your AI
-                  allowance.
-                </p>
-                {aiError && <ErrorMessage>{aiError}</ErrorMessage>}
-                {aiError &&
-                  lastAiRequest?.retryable &&
-                  !aiPending &&
-                  !aiQuestions.length && (
-                    <div className="space-y-2">
-                      <Button
-                        onClick={() => void generateAiQuiz(lastAiRequest.context)}
-                        variant="secondary"
-                      >
-                        Retry generation
-                      </Button>
-                      <p className="text-xs text-ink-muted">
-                        This retry sends a new request and may count against your AI
-                        allowance.
-                      </p>
+                    <Input
+                      id="title"
+                      className="md:col-span-2"
+                      label="Title"
+                      disabled={pending}
+                      value={title}
+                      onChange={(event) => setTitle(event.target.value)}
+                      placeholder="e.g. Upper limb review"
+                      required
+                    />
+                    <Textarea
+                      className="md:col-span-2"
+                      label="Description (optional)"
+                      disabled={pending}
+                      value={description}
+                      onChange={(event) => setDescription(event.target.value)}
+                      placeholder="What should this practice set help you revisit?"
+                      rows={3}
+                    />
+                    <Select
+                      label="Subject (optional)"
+                      disabled={pending}
+                      value={subjectId}
+                      onChange={(event) => setSubjectId(event.target.value)}
+                    >
+                      <option value="">No subject</option>
+                      {workspace.data.subjects
+                        .filter((subject) => !subject.archived)
+                        .map((subject) => (
+                          <option key={subject.id} value={subject.id}>
+                            {subject.name}
+                          </option>
+                        ))}
+                    </Select>
+                    <Input
+                      label="Pass threshold (%)"
+                      type="number"
+                      min={0}
+                      max={100}
+                      disabled={pending}
+                      value={threshold}
+                      onChange={(event) => setThreshold(event.target.value)}
+                    />
+                    <Button disabled={pending} className="md:col-span-2" type="submit">
+                      <Plus className="size-4" />
+                      {pending ? 'Creating…' : 'Create quiz'}
+                    </Button>
+                  </form>
+                  {formError && (
+                    <div className="mt-4">
+                      <ErrorMessage>{formError}</ErrorMessage>
                     </div>
                   )}
-                {aiQuestions.length > 0 && (
-                  <div className="space-y-4 rounded-2xl border border-ink/10 bg-white p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div>
-                        <h3 className="font-semibold text-clinical-navy">
-                          Review AI drafts
-                        </h3>
-                        <p className="text-xs text-ink-muted">
-                          Edit the wording and answers before saving. Uncheck anything
-                          you do not want.
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        <Button disabled={aiSaving} onClick={() => void saveAiQuiz()}>
-                          {aiSaving ? 'Saving…' : 'Save approved questions'}
-                        </Button>
+                </CardContent>
+              </Card>
+            )}
+            {composer === 'ai' && (
+              <Card className="mb-6 border-muted-teal/30 bg-soft-teal/20">
+                <CardHeader>
+                  <div className="flex items-start gap-3">
+                    <Sparkles className="mt-1 size-5 shrink-0 text-muted-teal" />
+                    <div>
+                      <h2 className="text-lg font-semibold text-clinical-navy">
+                        Generate a quiz with AI
+                      </h2>
+                      <p className="mt-1 text-sm text-ink-muted">
+                        Questions are validated before they can be saved. They are study
+                        drafts, not official examination material.
+                      </p>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <Input
+                      className="md:col-span-2"
+                      label="Quiz title (optional)"
+                      maxLength={240}
+                      disabled={aiPending || aiSaving || Boolean(aiQuizId)}
+                      value={aiTitle}
+                      onChange={(event) => setAiTitle(event.target.value)}
+                      placeholder="e.g. Cardiac cycle practice"
+                    />
+                    <Textarea
+                      className="md:col-span-2"
+                      label="Quiz description (optional)"
+                      disabled={aiPending || aiSaving || Boolean(aiQuizId)}
+                      value={aiDescription}
+                      onChange={(event) => setAiDescription(event.target.value)}
+                      placeholder="What should this practice set help you revisit?"
+                      rows={2}
+                    />
+                    <Input
+                      className="md:col-span-2"
+                      label="Topic"
+                      maxLength={160}
+                      disabled={aiPending || aiSaving}
+                      value={aiTopic}
+                      onChange={(event) => setAiTopic(event.target.value)}
+                      placeholder="e.g. cardiac cycle"
+                    />
+                    <Select
+                      label="AI subject"
+                      value={aiSubjectId}
+                      disabled={aiPending || aiSaving}
+                      onChange={(event) => {
+                        const nextSubjectId = event.target.value
+                        setAiSubjectId(nextSubjectId)
+                        setAiTopicId((current) => {
+                          const selected = workspace.data?.topics.find(
+                            (topic) => topic.id === current,
+                          )
+                          return selected?.subject_id === nextSubjectId ? current : ''
+                        })
+                      }}
+                    >
+                      <option value="">Standalone quiz</option>
+                      {workspace.data.subjects
+                        .filter((subject) => !subject.archived)
+                        .map((subject) => (
+                          <option key={subject.id} value={subject.id}>
+                            {subject.name}
+                          </option>
+                        ))}
+                    </Select>
+                    <Select
+                      label="AI saved topic (optional)"
+                      value={aiTopicId}
+                      disabled={aiPending || aiSaving}
+                      onChange={(event) => {
+                        const nextTopicId = event.target.value
+                        setAiTopicId(nextTopicId)
+                        const selected = workspace.data?.topics.find(
+                          (topic) => topic.id === nextTopicId,
+                        )
+                        if (selected) setAiSubjectId(selected.subject_id)
+                      }}
+                    >
+                      <option value="">Use typed topic only</option>
+                      {aiTopics.map((topic) => (
+                        <option key={topic.id} value={topic.id}>
+                          {topic.title}
+                        </option>
+                      ))}
+                    </Select>
+                    <Select
+                      label="Question count"
+                      value={aiCount}
+                      disabled={aiPending || aiSaving}
+                      onChange={(event) => setAiCount(event.target.value)}
+                    >
+                      {[1, 2, 3, 4, 5, 6, 8].map((count) => (
+                        <option key={count} value={count}>
+                          {count} questions
+                        </option>
+                      ))}
+                    </Select>
+                    <Select
+                      label="Difficulty"
+                      value={aiDifficulty}
+                      disabled={aiPending || aiSaving}
+                      onChange={(event) =>
+                        setAiDifficulty(event.target.value as AiDifficulty)
+                      }
+                    >
+                      <option value="first_year">First-year MBBS</option>
+                      <option value="gentle">Gentle introduction</option>
+                      <option value="exam_review">Exam review</option>
+                    </Select>
+                    <Input
+                      label="Pass threshold (%)"
+                      type="number"
+                      min={0}
+                      max={100}
+                      disabled={aiPending || aiSaving || Boolean(aiQuizId)}
+                      value={aiPassThreshold}
+                      onChange={(event) => setAiPassThreshold(event.target.value)}
+                    />
+                    <div className="flex items-end">
+                      {aiPending ? (
                         <Button
-                          disabled={aiSaving}
-                          onClick={discardAiDrafts}
+                          aria-label="Cancel quiz generation"
+                          onClick={cancelAiGeneration}
                           variant="ghost"
                         >
-                          Discard drafts
+                          <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" />{' '}
+                          Cancel
                         </Button>
-                      </div>
+                      ) : (
+                        <Button
+                          disabled={aiSaving || aiQuestions.length > 0}
+                          onClick={() => void generateAiQuiz()}
+                        >
+                          <Sparkles className="size-4" /> Generate questions
+                        </Button>
+                      )}
                     </div>
-                    {aiDraftContext && (
-                      <p className="min-w-0 break-words text-xs leading-relaxed text-ink-muted">
-                        Generated for <strong>{aiDraftContext.topic}</strong> ·{' '}
-                        {aiDraftContext.subjectLabel} · {aiDraftContext.topicLabel} ·{' '}
-                        {aiDraftContext.count} questions ·{' '}
-                        {aiDraftContext.difficulty.replace('_', ' ')}
-                      </p>
+                  </div>
+                  <p className="text-xs leading-relaxed text-ink-muted">
+                    This subject, topic, difficulty, and count belong to the AI result
+                    itself; they do not read from the hidden manual quiz form. A typed
+                    topic works without a saved topic. Each generation may use your AI
+                    allowance.
+                  </p>
+                  {aiError && <ErrorMessage>{aiError}</ErrorMessage>}
+                  {aiError &&
+                    lastAiRequest?.retryable &&
+                    !aiPending &&
+                    !aiQuestions.length && (
+                      <div className="space-y-2">
+                        <Button
+                          onClick={() => void generateAiQuiz(lastAiRequest.context)}
+                          variant="secondary"
+                        >
+                          Retry generation
+                        </Button>
+                        <p className="text-xs text-ink-muted">
+                          This retry sends a new request and may count against your AI
+                          allowance.
+                        </p>
+                      </div>
                     )}
-                    <p className="text-xs text-ink-muted">
-                      Review or discard these drafts before generating another set.
-                      Attempted saves keep their reviewed wording locked for retry.
-                    </p>
-                    {aiSaving && aiSaveProgress && (
-                      <p
-                        aria-live="polite"
-                        className="text-sm text-ink-muted"
-                        role="status"
-                      >
-                        Saving quiz… {aiSaveProgress.completed} of{' '}
-                        {aiSaveProgress.total} questions saved.
-                      </p>
-                    )}
-                    {aiQuestions.map((question, index) => (
-                      <article
-                        className={`min-w-0 rounded-xl border p-3 ${question.saved ? 'border-muted-teal/40 bg-soft-teal/10' : 'border-ink/10'}`}
-                        key={question.id}
-                      >
-                        <div className="flex items-start gap-3">
-                          <input
-                            aria-label={`Approve question ${index + 1}`}
-                            checked={question.approved}
-                            className="mt-1 size-4 shrink-0 accent-[#4e817d]"
-                            disabled={
-                              aiSaving ||
-                              question.saved ||
-                              aiAttemptedQuestionIds.includes(question.id)
-                            }
-                            onChange={() =>
-                              updateAiQuestion(question.id, {
-                                approved: !question.approved,
-                              })
-                            }
-                            type="checkbox"
-                          />
-                          <p className="min-w-0 flex-1 text-xs font-semibold uppercase tracking-[0.12em] text-muted-teal">
-                            Question {index + 1}
-                            {question.saved ? ' · saved' : ''}
+                  {aiQuestions.length > 0 && (
+                    <div className="space-y-4 rounded-2xl border border-ink/10 bg-white p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <h3 className="font-semibold text-clinical-navy">
+                            Review AI drafts
+                          </h3>
+                          <p className="text-xs text-ink-muted">
+                            Edit the wording and answers before saving. Uncheck anything
+                            you do not want.
                           </p>
                         </div>
-                        <Textarea
-                          className="mt-3"
-                          disabled={
-                            aiSaving ||
-                            question.saved ||
-                            aiAttemptedQuestionIds.includes(question.id)
-                          }
-                          label={`Question ${index + 1} prompt`}
-                          rows={3}
-                          value={question.prompt}
-                          onChange={(event) =>
-                            updateAiQuestion(question.id, {
-                              prompt: event.target.value,
-                            })
-                          }
-                        />
-                        <Textarea
-                          className="mt-3"
-                          disabled={
-                            aiSaving ||
-                            question.saved ||
-                            aiAttemptedQuestionIds.includes(question.id)
-                          }
-                          hint="One option per line. The answer number starts at 1."
-                          label={`Question ${index + 1} options`}
-                          rows={4}
-                          value={question.optionsText}
-                          onChange={(event) =>
-                            updateAiQuestion(question.id, {
-                              optionsText: event.target.value,
-                            })
-                          }
-                        />
-                        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                          <Input
+                        <div className="flex flex-wrap gap-2">
+                          <Button disabled={aiSaving} onClick={() => void saveAiQuiz()}>
+                            {aiSaving ? 'Saving…' : 'Save approved questions'}
+                          </Button>
+                          <Button
+                            disabled={aiSaving}
+                            onClick={discardAiDrafts}
+                            variant="ghost"
+                          >
+                            Discard drafts
+                          </Button>
+                        </div>
+                      </div>
+                      {aiDraftContext && (
+                        <p className="min-w-0 break-words text-xs leading-relaxed text-ink-muted">
+                          Generated for <strong>{aiDraftContext.topic}</strong> ·{' '}
+                          {aiDraftContext.subjectLabel} · {aiDraftContext.topicLabel} ·{' '}
+                          {aiDraftContext.count} questions ·{' '}
+                          {aiDraftContext.difficulty.replace('_', ' ')}
+                        </p>
+                      )}
+                      <p className="text-xs text-ink-muted">
+                        Review or discard these drafts before generating another set.
+                        Attempted saves keep their reviewed wording locked for retry.
+                      </p>
+                      {aiSaving && aiSaveProgress && (
+                        <p
+                          aria-live="polite"
+                          className="text-sm text-ink-muted"
+                          role="status"
+                        >
+                          Saving quiz… {aiSaveProgress.completed} of{' '}
+                          {aiSaveProgress.total} questions saved.
+                        </p>
+                      )}
+                      {aiQuestions.map((question, index) => (
+                        <article
+                          className={`min-w-0 rounded-xl border p-3 ${question.saved ? 'border-muted-teal/40 bg-soft-teal/10' : 'border-ink/10'}`}
+                          key={question.id}
+                        >
+                          <div className="flex items-start gap-3">
+                            <input
+                              aria-label={`Approve question ${index + 1}`}
+                              checked={question.approved}
+                              className="mt-1 size-4 shrink-0 accent-[#4e817d]"
+                              disabled={
+                                aiSaving ||
+                                question.saved ||
+                                aiAttemptedQuestionIds.includes(question.id)
+                              }
+                              onChange={() =>
+                                updateAiQuestion(question.id, {
+                                  approved: !question.approved,
+                                })
+                              }
+                              type="checkbox"
+                            />
+                            <p className="min-w-0 flex-1 text-xs font-semibold uppercase tracking-[0.12em] text-muted-teal">
+                              Question {index + 1}
+                              {question.saved ? ' · saved' : ''}
+                            </p>
+                          </div>
+                          <Textarea
+                            className="mt-3"
                             disabled={
                               aiSaving ||
                               question.saved ||
                               aiAttemptedQuestionIds.includes(question.id)
                             }
-                            label={`Question ${index + 1} correct option number`}
-                            min={1}
-                            type="number"
-                            value={String(question.correctIndex + 1)}
+                            label={`Question ${index + 1} prompt`}
+                            rows={3}
+                            value={question.prompt}
                             onChange={(event) =>
                               updateAiQuestion(question.id, {
-                                correctIndex: Number(event.target.value) - 1,
+                                prompt: event.target.value,
                               })
                             }
                           />
                           <Textarea
+                            className="mt-3"
                             disabled={
                               aiSaving ||
                               question.saved ||
                               aiAttemptedQuestionIds.includes(question.id)
                             }
-                            label={`Question ${index + 1} explanation`}
-                            rows={3}
-                            value={question.explanation}
+                            hint="One option per line. The answer number starts at 1."
+                            label={`Question ${index + 1} options`}
+                            rows={4}
+                            value={question.optionsText}
                             onChange={(event) =>
                               updateAiQuestion(question.id, {
-                                explanation: event.target.value,
+                                optionsText: event.target.value,
                               })
                             }
                           />
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                )}
-                {aiSaveError && (
-                  <div className="space-y-3">
-                    <ErrorMessage>{aiSaveError}</ErrorMessage>
-                    {aiSaveProgress && (
-                      <p className="text-sm text-ink-muted">
-                        Saved {aiSaveProgress.completed} of {aiSaveProgress.total}{' '}
-                        questions. The remaining drafts are unchanged.
-                      </p>
-                    )}
-                    <Button
-                      disabled={aiSaving}
-                      onClick={() => void saveAiQuiz()}
-                      variant="secondary"
-                    >
-                      Retry saving approved questions
-                    </Button>
-                  </div>
-                )}
-                {aiSaveSuccess && (
-                  <div className="flex flex-wrap items-center gap-3" role="status">
-                    <p
-                      aria-live="polite"
-                      className="text-sm font-semibold text-muted-teal"
-                    >
-                      {aiSaveSuccess}
-                    </p>
-                    {savedAiQuizId && (
-                      <Link
-                        className="inline-flex min-h-11 items-center rounded-xl bg-medical-sage px-4 py-2.5 text-sm font-semibold text-clinical-navy"
-                        to={`/app/quizzes/${savedAiQuizId}/edit`}
+                          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                            <Input
+                              disabled={
+                                aiSaving ||
+                                question.saved ||
+                                aiAttemptedQuestionIds.includes(question.id)
+                              }
+                              label={`Question ${index + 1} correct option number`}
+                              min={1}
+                              type="number"
+                              value={String(question.correctIndex + 1)}
+                              onChange={(event) =>
+                                updateAiQuestion(question.id, {
+                                  correctIndex: Number(event.target.value) - 1,
+                                })
+                              }
+                            />
+                            <Textarea
+                              disabled={
+                                aiSaving ||
+                                question.saved ||
+                                aiAttemptedQuestionIds.includes(question.id)
+                              }
+                              label={`Question ${index + 1} explanation`}
+                              rows={3}
+                              value={question.explanation}
+                              onChange={(event) =>
+                                updateAiQuestion(question.id, {
+                                  explanation: event.target.value,
+                                })
+                              }
+                            />
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  )}
+                  {aiSaveError && (
+                    <div className="space-y-3">
+                      <ErrorMessage>{aiSaveError}</ErrorMessage>
+                      {aiSaveProgress && (
+                        <p className="text-sm text-ink-muted">
+                          Saved {aiSaveProgress.completed} of {aiSaveProgress.total}{' '}
+                          questions. The remaining drafts are unchanged.
+                        </p>
+                      )}
+                      <Button
+                        disabled={aiSaving}
+                        onClick={() => void saveAiQuiz()}
+                        variant="secondary"
                       >
-                        Open quiz editor
-                      </Link>
-                    )}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          )}
+                        Retry saving approved questions
+                      </Button>
+                    </div>
+                  )}
+                  {aiSaveSuccess && (
+                    <div className="flex flex-wrap items-center gap-3" role="status">
+                      <p
+                        aria-live="polite"
+                        className="text-sm font-semibold text-muted-teal"
+                      >
+                        {aiSaveSuccess}
+                      </p>
+                      {savedAiQuizId && (
+                        <Link
+                          className="inline-flex min-h-11 items-center rounded-xl bg-medical-sage px-4 py-2.5 text-sm font-semibold text-clinical-navy"
+                          to={`/app/quizzes/${savedAiQuizId}/edit`}
+                        >
+                          Open quiz editor
+                        </Link>
+                      )}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
           </div>
           <div hidden={sectionTab !== 'all' && sectionTab !== 'library'}>
-          {quizzes.length ? (
-            <div className="grid gap-4 lg:grid-cols-2">
-              {quizzes.map((quiz) => (
-                <Card key={quiz.id}>
-                  <CardContent>
-                    <div className="flex items-start gap-4">
-                      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-medical-sage text-clinical-navy">
-                        <ClipboardCheck className="size-5" />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <h2 className="break-words font-semibold text-clinical-navy">
-                          {quiz.title}
-                        </h2>
-                        <p className="mt-1 break-words text-sm text-ink-muted">
-                          {quiz.description || 'Author-created practice quiz.'}
-                        </p>
-                        <p className="mt-3 text-xs text-ink-muted">
-                          {quiz.subject_id && subjectLabels.get(quiz.subject_id)
-                            ? `${subjectLabels.get(quiz.subject_id)} · `
-                            : ''}
-                          Pass threshold: {Math.round(quiz.pass_threshold * 100)}%
-                        </p>
+            {quizzes.length ? (
+              <div className="grid gap-4 lg:grid-cols-2">
+                {quizzes.map((quiz) => (
+                  <Card key={quiz.id}>
+                    <CardContent>
+                      <div className="flex items-start gap-4">
+                        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-medical-sage text-clinical-navy">
+                          <ClipboardCheck className="size-5" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <h2 className="break-words font-semibold text-clinical-navy">
+                            {quiz.title}
+                          </h2>
+                          <p className="mt-1 break-words text-sm text-ink-muted">
+                            {quiz.description || 'Author-created practice quiz.'}
+                          </p>
+                          <p className="mt-3 text-xs text-ink-muted">
+                            {quiz.subject_id && subjectLabels.get(quiz.subject_id)
+                              ? `${subjectLabels.get(quiz.subject_id)} · `
+                              : ''}
+                            Pass threshold: {Math.round(quiz.pass_threshold * 100)}%
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                    <div className="mt-5 flex flex-wrap gap-2">
-                      <Link
-                        className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-clinical-navy px-3 py-2 text-sm font-semibold text-white"
-                        to={`/app/quizzes/${quiz.id}/take`}
-                      >
-                        <Play className="size-4" /> Take quiz
-                      </Link>
-                      <Link
-                        className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-clinical-navy/20 px-3 py-2 text-sm font-semibold text-clinical-navy"
-                        to={`/app/quizzes/${quiz.id}/take?timed=1&minutes=30`}
-                      >
-                        Timed ? 30 min
-                      </Link>
-                      <Button
-                        aria-label={`Duplicate ${quiz.title}`}
-                        disabled={pending}
-                        onClick={() => void duplicate(quiz.id)}
-                        variant="ghost"
-                      >
-                        <Copy className="size-4" />
-                      </Button>
-                      <Link
-                        className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-medical-sage px-3 py-2 text-sm font-semibold text-clinical-navy"
-                        to={`/app/quizzes/${quiz.id}/edit`}
-                      >
-                        <Edit3 className="size-4" /> Edit
-                      </Link>
-                      <Link
-                        className="inline-flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-clinical-navy hover:bg-medical-sage"
-                        to={`/app/quizzes/${quiz.id}/history`}
-                      >
-                        <History className="size-4" /> History
-                      </Link>
-                      <Button
-                        aria-label={`Delete ${quiz.title}`}
-                        onClick={() => setDeleteId(quiz.id)}
-                        variant="ghost"
-                      >
-                        <Trash2 className="size-4" />
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          ) : (
-            <NoRecords
-              action={
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    setComposer('manual')
-                    queueMicrotask(() => document.getElementById('title')?.focus())
-                  }}
-                >
-                  <Plus className="size-4" /> Create your first quiz
-                </Button>
-              }
-              description="A blank quiz is not useful until you add questions. Start with one topic you want to test yourself on."
-              title="No quizzes yet"
-            />
-          )}
+                      <div className="mt-5 flex flex-wrap gap-2">
+                        <Link
+                          className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-clinical-navy px-3 py-2 text-sm font-semibold text-white"
+                          to={`/app/quizzes/${quiz.id}/take`}
+                        >
+                          <Play className="size-4" /> Take quiz
+                        </Link>
+                        <Link
+                          className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-clinical-navy/20 px-3 py-2 text-sm font-semibold text-clinical-navy"
+                          to={`/app/quizzes/${quiz.id}/take?timed=1&minutes=30`}
+                        >
+                          Timed ? 30 min
+                        </Link>
+                        <Button
+                          aria-label={`Duplicate ${quiz.title}`}
+                          disabled={pending}
+                          onClick={() => void duplicate(quiz.id)}
+                          variant="ghost"
+                        >
+                          <Copy className="size-4" />
+                        </Button>
+                        <Link
+                          className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-medical-sage px-3 py-2 text-sm font-semibold text-clinical-navy"
+                          to={`/app/quizzes/${quiz.id}/edit`}
+                        >
+                          <Edit3 className="size-4" /> Edit
+                        </Link>
+                        <Link
+                          className="inline-flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-clinical-navy hover:bg-medical-sage"
+                          to={`/app/quizzes/${quiz.id}/history`}
+                        >
+                          <History className="size-4" /> History
+                        </Link>
+                        <Button
+                          aria-label={`Delete ${quiz.title}`}
+                          onClick={() => setDeleteId(quiz.id)}
+                          variant="ghost"
+                        >
+                          <Trash2 className="size-4" />
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            ) : (
+              <NoRecords
+                action={
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setComposer('manual')
+                      queueMicrotask(() => document.getElementById('title')?.focus())
+                    }}
+                  >
+                    <Plus className="size-4" /> Create your first quiz
+                  </Button>
+                }
+                description="A blank quiz is not useful until you add questions. Start with one topic you want to test yourself on."
+                title="No quizzes yet"
+              />
+            )}
           </div>
           <ConfirmDialog
             confirmLabel="Delete quiz"
