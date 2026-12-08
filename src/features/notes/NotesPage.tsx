@@ -46,6 +46,17 @@ import {
 } from '../../lib/data/chuvsuOfficialPlan2025'
 import type { NoteFolder, PrivateNote, WorkspaceFile } from '../../types/database'
 import { EpubReader } from './components/EpubReader'
+import { HandwritingPad } from './components/HandwritingPad'
+
+const INK_MARKER = '<!--MEDORA_INK:'
+function splitNoteBody(value: string) {
+  const at = value.lastIndexOf(INK_MARKER)
+  if (at < 0 || !value.endsWith('-->')) return { text: value, ink: '' }
+  return { text: value.slice(0, at), ink: value.slice(at + INK_MARKER.length, -3) }
+}
+function combineNoteBody(text: string, ink: string) {
+  return ink ? text + INK_MARKER + ink + '-->' : text
+}
 
 const PdfReader = lazy(() =>
   import('./components/PdfReader').then((module) => ({
@@ -84,6 +95,7 @@ export function NotesPage() {
   const [selectedNoteId, setSelectedNoteId] = useState('')
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
+  const [ink, setInk] = useState('')
   const [search, setSearch] = useState('')
   const [workspaceTab, setWorkspaceTab] = useState<'all' | 'folders' | 'content'>('all')
   const [backupBusy, setBackupBusy] = useState(false)
@@ -223,6 +235,7 @@ export function NotesPage() {
     setSelectedNoteId('')
     setTitle('')
     setBody('')
+    setInk('')
     setNoteFormOpen(true)
     setNotice('')
   }
@@ -230,7 +243,9 @@ export function NotesPage() {
   function selectNote(note: PrivateNote) {
     setSelectedNoteId(note.id)
     setTitle(note.title)
-    setBody(note.body)
+    const parsed = splitNoteBody(note.body)
+    setBody(parsed.text)
+    setInk(parsed.ink)
     setNoteFormOpen(true)
     setNotice('')
   }
@@ -242,7 +257,7 @@ export function NotesPage() {
     setError('')
     setNotice('')
     try {
-      const input = { title, body, folderId: selectedFolderId }
+      const input = { title, body: combineNoteBody(body, ink), folderId: selectedFolderId }
       if (selectedNoteId) await updatePrivateNote(selectedNoteId, input)
       else {
         const saved = await createPrivateNote(input)
@@ -627,6 +642,7 @@ export function NotesPage() {
                     placeholder="Write your lecture notes, key concepts, diagrams to revisit, or exam summaries…"
                     rows={12}
                   />
+                  <HandwritingPad value={ink} onChange={setInk} />
                   <div className="flex flex-wrap gap-2">
                     <Button disabled={pending} type="submit">
                       <Save className="size-4" /> {pending ? 'Saving…' : 'Save note'}
@@ -760,3 +776,4 @@ export function NotesPage() {
     </DataState>
   )
 }
+
